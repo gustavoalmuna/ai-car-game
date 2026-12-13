@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GDD — AICarGame</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --fg: #1a1a1a;
+    --muted: #6b7280;
+    --accent: #e11d2e;
+    --accent-soft: #fde8ea;
+    --border: #e5e7eb;
+    --code-bg: #f6f7f9;
+    --nav-h: 56px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    color: var(--fg); background: var(--bg); line-height: 1.6; font-size: 16px;
+  }
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; height: var(--nav-h);
+    display: flex; align-items: center; gap: 4px;
+    background: var(--bg); border-bottom: 1px solid var(--border);
+    padding: 0 16px; overflow-x: auto; white-space: nowrap; z-index: 10;
+  }
+  nav .brand { font-weight: 700; color: var(--accent); margin-right: 12px; letter-spacing: -0.02em; flex-shrink: 0; }
+  nav a { color: var(--muted); text-decoration: none; font-size: 13.5px; padding: 6px 10px; border-radius: 6px; flex-shrink: 0; }
+  nav a:hover { color: var(--fg); background: var(--code-bg); }
+  nav a.active { color: var(--accent); background: var(--accent-soft); font-weight: 600; }
+  main { max-width: 860px; margin: 0 auto; padding: calc(var(--nav-h) + 32px) 24px 64px; }
+  section.page { display: none; }
+  section.page.visible { display: block; animation: fadein .18s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  h1 { font-size: 28px; letter-spacing: -0.02em; margin-bottom: 4px; }
+  h1 .tag { font-size: 12px; font-weight: 600; color: var(--accent); background: var(--accent-soft); padding: 3px 8px; border-radius: 999px; vertical-align: middle; margin-left: 10px; }
+  .subtitle { color: var(--muted); margin-bottom: 28px; font-size: 15px; }
+  h2 { font-size: 18px; margin: 28px 0 10px; letter-spacing: -0.01em; }
+  h2::before { content: ""; display: inline-block; width: 8px; height: 8px; background: var(--accent); border-radius: 2px; margin-right: 8px; }
+  p { margin-bottom: 10px; }
+  ul, ol { margin: 0 0 12px 22px; }
+  li { margin-bottom: 4px; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.88em; background: var(--code-bg); border: 1px solid var(--border); padding: 1px 5px; border-radius: 4px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 20px; font-size: 14.5px; }
+  th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); border-bottom: 2px solid var(--border); padding: 8px 10px; }
+  td { border-bottom: 1px solid var(--border); padding: 9px 10px; vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .card { border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; margin: 12px 0; }
+  .card h3 { font-size: 15px; margin-bottom: 6px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
+  .callout { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14.5px; }
+  .note { border-left: 3px solid var(--border); background: var(--code-bg); padding: 10px 14px; border-radius: 0 8px 8px 0; margin: 12px 0; font-size: 14.5px; color: var(--muted); }
+  .flow { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+  .flow .node { border: 1.5px solid var(--fg); border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 600; text-align: center; background: var(--bg); }
+  .flow .node small { display: block; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .flow .node.hot { border-color: var(--accent); color: var(--accent); }
+  .flow .arrow { color: var(--muted); font-size: 20px; }
+  .keycap { display: inline-block; min-width: 28px; text-align: center; font-family: ui-monospace, Consolas, monospace; font-size: 13px; font-weight: 600; border: 1px solid var(--border); border-bottom-width: 3px; border-radius: 6px; padding: 3px 8px; background: var(--code-bg); }
+  .footer-nav { display: flex; justify-content: space-between; margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 14px; }
+  .footer-nav a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .footer-nav a:hover { text-decoration: underline; }
+  .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .badge.open { background: var(--accent-soft); color: var(--accent); }
+</style>
+</head>
+<body>
+<nav id="navbar">
+  <span class="brand">🏁 AICarGame GDD</span>
+  <a href="#concepto">Concepto</a>
+  <a href="#game-loop">Game Loop</a>
+  <a href="#estilo">Estilo</a>
+  <a href="#jugador">Jugador</a>
+  <a href="#mecanicas">Mecánicas</a>
+  <a href="#mundo">Mundo</a>
+  <a href="#progresion">Progresión</a>
+  <a href="#camara">Cámara</a>
+  <a href="#ui">UI</a>
+  <a href="#mvp">MVP</a>
+  <a href="#sugerencias">Sugerencias</a>
+</nav>
+<main>
+
+<!-- ============ CONCEPTO ============ -->
+<section class="page" id="concepto">
+  <h1>Concepto <span class="tag">Visión general</span></h1>
+  <p class="subtitle">Qué es el juego en una frase y sus pilares de diseño.</p>
+  <div class="callout"><strong>Premisa:</strong> un juego de carreras de autos trepidantes en las calles de una ciudad, donde el jugador debe completar <strong>una vuelta lo más rápido posible</strong>.</div>
+  <h2>Pilares</h2>
+  <div class="grid2">
+    <div class="card"><h3>⚡ Velocidad</h3><p>Carreras trepidantes, cortas e intensas. Una sola vuelta por intento.</p></div>
+    <div class="card"><h3>🎯 Precisión</h3><p>El dominio del control y la línea óptima de carrera define el mejor tiempo.</p></div>
+    <div class="card"><h3>🔁 Reintento rápido</h3><p>Loop de "falla → reintenta" inmediato, al estilo arcade time-attack.</p></div>
+    <div class="card"><h3>🌆 Arcade urbano</h3><p>La ciudad como pista. Estética top-down inspirada en el GTA clásico.</p></div>
+  </div>
+  <h2>Datos clave</h2>
+  <table>
+    <tr><th>Campo</th><th>Valor</th></tr>
+    <tr><td>Género</td><td>Arcade racer / time-attack</td></tr>
+    <tr><td>Perspectiva</td><td>Top-down, FOV amplio</td></tr>
+    <tr><td>Sesión de juego</td><td>1 vuelta por pista (segundos–minutos)</td></tr>
+    <tr><td>Motor</td><td>Godot 4.7 (Forward Plus, Jolt Physics)</td></tr>
+    <tr><td>Plataforma objetivo</td><td>PC (Windows), teclado</td></tr>
+  </table>
+  <div class="footer-nav"><span></span><a href="#game-loop">Siguiente: Game Loop →</a></div>
+</section>
+<!-- ============ GAME LOOP ============ -->
+<section class="page" id="game-loop">
+  <h1>Game Loop <span class="tag">Flujo de juego</span></h1>
+  <p class="subtitle">El ciclo principal que el jugador repite constantemente.</p>
+  <h2>Loop principal</h2>
+  <div class="flow">
+    <div class="node">1. Elegir pista<small>menú Tracks</small></div>
+    <div class="arrow">→</div>
+    <div class="node hot">2. Correr<small>una vuelta, lo más rápido posible</small></div>
+    <div class="arrow">→</div>
+    <div class="node">3. Evaluar tiempo<small>pantalla End</small></div>
+  </div>
+  <div class="flow">
+    <div class="node">¿Tiempo bajo el umbral de aprobación?</div>
+    <div class="arrow">→</div>
+    <div class="node hot">Sí: intentar de nuevo<small>Retry</small></div>
+    <div class="arrow">·</div>
+    <div class="node">No: pista superada<small>Next Track</small></div>
+  </div>
+  <h2>Reglas del ciclo</h2>
+  <ul>
+    <li>Cada intento es <strong>una vuelta completa</strong> a la pista seleccionada.</li>
+    <li>Al terminar, la <strong>pantalla End</strong> muestra el tiempo obtenido vs. el mejor tiempo.</li>
+    <li>Si el tiempo <strong>no alcanza el umbral de aprobación</strong> de la pista → el jugador la intenta de nuevo.</li>
+    <li>Si lo alcanza → la pista queda completada y se ofrece <strong>Next Track</strong>.</li>
+  </ul>
+  <div class="note">El "umbral de aprobación" es el tiempo objetivo por pista que define si la vuelta cuenta como completada. <span class="badge open">Por definir</span> — ver <a href="#sugerencias">Sugerencias</a>.</div>
+  <div class="footer-nav"><a href="#concepto">← Anterior</a><a href="#estilo">Siguiente: Estilo →</a></div>
+</section>
+
+<!-- ============ ESTILO ============ -->
+<section class="page" id="estilo">
+  <h1>Estilo y Experiencia <span class="tag">Dirección de arte</span></h1>
+  <p class="subtitle">Cómo se ve y cómo se siente el juego.</p>
+  <table>
+    <tr><th>Aspecto</th><th>Definición</th></tr>
+    <tr><td>Estilo visual</td><td><strong>Top-down</strong>, inspirado en el <strong>GTA clásico</strong> (arcade racer)</td></tr>
+    <tr><td>Experiencia objetivo</td><td>Una carrera <strong>trepidante</strong>, enfocada en el <strong>control y la precisión</strong> para lograr el tiempo más óptimo</td></tr>
+    <tr><td>Tono</td><td>Arcade, directo, sin simulación compleja: la diversión está en dominar la pista</td></tr>
+  </table>
+  <h2>La experiencia en una frase</h2>
+  <div class="callout">"Entrar en la curva perfecta derrapando, salir con el impulso intacto y ver el cronómetro en verde."</div>
+  <h2>Qué prioriza el diseño</h2>
+  <ul>
+    <li><strong>Legibilidad:</strong> la pista y el auto deben leerse claramente desde la vista top-down.</li>
+    <li><strong>Respuesta inmediata:</strong> el control se siente preciso y directo en todo momento.</li>
+    <li><strong>Maestría:</strong> la diferencia entre un buen tiempo y uno óptimo es la habilidad del jugador (línea de carrera + drift), no el azar.</li>
+  </ul>
+  <div class="footer-nav"><a href="#game-loop">← Anterior</a><a href="#jugador">Siguiente: Jugador →</a></div>
+</section>
+
+<!-- ============ JUGADOR ============ -->
+<section class="page" id="jugador">
+  <h1>Jugador <span class="tag">Personaje y controles</span></h1>
+  <p class="subtitle">Quién es el jugador dentro del juego y cómo lo controla.</p>
+  <table>
+    <tr><th>Pregunta</th><th>Respuesta</th></tr>
+    <tr><td>¿Quién es el jugador?</td><td>Un <strong>auto de carreras</strong></td></tr>
+    <tr><td>¿Cuál es su objetivo?</td><td>Completar la pista en el <strong>mejor y más rápido tiempo posible</strong></td></tr>
+    <tr><td>¿Cómo se controla?</td><td>Teclado — ver tabla de controles abajo</td></tr>
+  </table>
+  <h2>Controles</h2>
+  <table>
+    <tr><th>Tecla</th><th>Acción</th><th>Detalle</th></tr>
+    <tr><td><span class="keycap">↑</span></td><td>Acelerar</td><td>Gana velocidad progresivamente</td></tr>
+    <tr><td><span class="keycap">↓</span></td><td>Frenar / Reversa</td><td>Frena en movimiento; invierte la marcha detenido</td></tr>
+    <tr><td><span class="keycap">←</span> <span class="keycap">→</span></td><td>Girar</td><td>Dirección del vehículo (también funciona durante el drift)</td></tr>
+    <tr><td><span class="keycap">Espacio</span></td><td>Drift</td><td>Freno electrónico: bloquea las ruedas y hace derrapar el auto</td></tr>
+  </table>
+  <h2>Capacidades de movimiento</h2>
+  <ul>
+    <li><strong>Conducción:</strong> acelerar, frenar/reversa y girar (ver <a href="#mecanicas">Mecánicas</a>).</li>
+    <li><strong>Drift:</strong> derrape controlado con el freno electrónico, permite curvas más cerradas conservando impulso.</li>
+  </ul>
+  <div class="footer-nav"><a href="#estilo">← Anterior</a><a href="#mecanicas">Siguiente: Mecánicas →</a></div>
+</section>
+<!-- ============ MECANICAS ============ -->
+<section class="page" id="mecanicas">
+  <h1>Mecánicas Core <span class="tag">Gameplay</span></h1>
+  <p class="subtitle">Las dos mecánicas fundamentales: conducción y drifting.</p>
+  <h2>🚗 Driving (Conducción)</h2>
+  <div class="card">
+    <ul>
+      <li>El jugador <strong>acelera</strong> y gana velocidad <strong>progresivamente</strong> (no instantánea).</li>
+      <li>Puede <strong>dirigir mientras conduce</strong> (giro con flechas izquierda/derecha).</li>
+      <li><strong>Colisión con los lados de la pista:</strong> detiene o ralentiza el auto → penaliza el tiempo y obliga a conducir con precisión.</li>
+    </ul>
+  </div>
+  <table>
+    <tr><th>Input</th><th>Efecto</th><th>Comportamiento</th></tr>
+    <tr><td><span class="keycap">↑</span> mantenido</td><td>Aceleración</td><td>Velocidad aumenta progresivamente hasta la máxima</td></tr>
+    <tr><td><span class="keycap">↓</span></td><td>Freno / reversa</td><td>Reduce velocidad; permite marcha atrás</td></tr>
+    <tr><td><span class="keycap">←</span> <span class="keycap">→</span></td><td>Dirección</td><td>Gira el vehículo; efectivo también a velocidad</td></tr>
+    <tr><td>Colisión con borde</td><td>Penalización</td><td>Detiene / ralentiza el auto según el impacto</td></tr>
+  </table>
+  <h2>💨 Drifting (Derrape)</h2>
+  <div class="card">
+    <ul>
+      <li>Al presionar <span class="keycap">Espacio</span> mientras conduce, se activa el <strong>freno electrónico</strong>: bloquea las ruedas y las hace <strong>derrapar</strong>.</li>
+      <li>Si el jugador <strong>gira mientras derrapa</strong>, puede tomar las curvas de forma <strong>más cerrada y eficiente</strong>.</li>
+      <li>Beneficio: se <strong>mantiene gran parte del impulso</strong> al salir de la curva (menos pérdida de velocidad que frenando normal).</li>
+      <li>Coste: <strong>requiere más habilidad</strong> para controlarlo — el auto es menos estable durante el derrape.</li>
+    </ul>
+  </div>
+  <h2>Riesgo / Recompensa del drift</h2>
+  <div class="grid2">
+    <div class="card"><h3>✅ Recompensa</h3><ul><li>Curvas más cerradas</li><li>Conservación de impulso</li><li>Tiempo por vuelta más óptimo</li></ul></div>
+    <div class="card"><h3>⚠️ Riesgo</h3><ul><li>Control más difícil</li><li>Pérdida de trayectoria si se abusa</li><li>Choque contra bordes → penalización</li></ul></div>
+  </div>
+  <div class="note">Los valores concretos (velocidad máxima, aceleración, agarre en drift, penalización de colisión) son <strong>parámetros de tuning</strong> a definir durante la implementación. <span class="badge open">Por tunear</span></div>
+  <div class="footer-nav"><a href="#jugador">← Anterior</a><a href="#mundo">Siguiente: Mundo →</a></div>
+</section>
+<!-- ============ MUNDO ============ -->
+<section class="page" id="mundo">
+  <h1>Mundo de Juego <span class="tag">Estructura</span></h1>
+  <p class="subtitle">Cómo se organiza el contenido del juego.</p>
+  <ul>
+    <li>El juego está dividido en un <strong>número de pistas</strong> independientes (calles de ciudad).</li>
+    <li>Desde el <strong>menú principal</strong>, el jugador selecciona la pista que quiera jugar.</li>
+    <li>Cada pista es una <strong>vuelta cerrada</strong>: se empieza y se termina en el mismo punto.</li>
+  </ul>
+  <h2>Estructura de flujo</h2>
+  <div class="flow">
+    <div class="node">Menú Principal</div>
+    <div class="arrow">→</div>
+    <div class="node">Vista Tracks<small>selección de pista</small></div>
+    <div class="arrow">→</div>
+    <div class="node hot">Pista N<small>1 vuelta cronometrada</small></div>
+    <div class="arrow">→</div>
+    <div class="node">Pantalla End<small>Retry / Next / Menú</small></div>
+  </div>
+  <h2>Estado por pista (datos guardados)</h2>
+  <table>
+    <tr><th>Dato</th><th>Descripción</th></tr>
+    <tr><td>Nombre</td><td>Identificador visible de la pista</td></tr>
+    <tr><td>Mejor tiempo del jugador</td><td>Se muestra en la vista Tracks y durante la carrera; <em>null</em> si no se ha completado</td></tr>
+    <tr><td>Desbloqueada</td><td>Determina si el botón Jugar está disponible</td></tr>
+  </table>
+  <div class="footer-nav"><a href="#mecanicas">← Anterior</a><a href="#progresion">Siguiente: Progresión →</a></div>
+</section>
+
+<!-- ============ PROGRESION ============ -->
+<section class="page" id="progresion">
+  <h1>Progresión <span class="tag">Dificultad</span></h1>
+  <p class="subtitle">Curva de dificultad a lo largo de las pistas.</p>
+  <div class="callout">Las pistas comienzan <strong>fáciles</strong> (menos curvas, rectas más largas) y van <strong>incrementando la dificultad</strong> (menos rectas, más curvas, curvas más cerradas), requiriendo <strong>derrapar más</strong> y encontrar las <strong>líneas más óptimas</strong> para no colisionar y ejecutar derrapes perfectos.</div>
+  <h2>Curva de dificultad (10 pistas — MVP)</h2>
+  <table>
+    <tr><th>Pista</th><th>Dificultad</th><th>Características</th><th>Habilidad exigida</th></tr>
+    <tr><td>1 – 3</td><td>Fácil</td><td>Pocas curvas, rectas largas, curvas amplias</td><td>Conducción básica (acelerar + girar)</td></tr>
+    <tr><td>4 – 6</td><td>Media</td><td>Más curvas, rectas más cortas, alguna curva cerrada</td><td>Frenado oportuno + introducción al drift</td></tr>
+    <tr><td>7 – 9</td><td>Difícil</td><td>Curvas frecuentes y cerradas, pocas rectas</td><td>Drift consistente + línea de carrera</td></tr>
+    <tr><td>10</td><td>Experto</td><td>Trazado técnico: curvas encadenadas muy cerradas</td><td>Derrapes perfectos + línea óptima de memoria</td></tr>
+  </table>
+  <h2>Habilidades que la progresión enseña</h2>
+  <ol>
+    <li><strong>Control básico:</strong> acelerar y dirigir sin chocar.</li>
+    <li><strong>Frenado:</strong> reducir velocidad a tiempo para las curvas.</li>
+    <li><strong>Drift:</strong> tomar curvas cerradas conservando impulso.</li>
+    <li><strong>Optimización:</strong> encontrar la línea más rápida y ejecutar derrapes perfectos.</li>
+  </ol>
+  <div class="note">El desbloqueo entre pistas y el criterio de "pista completada" (umbral de aprobación) están <span class="badge open">Por definir</span> — ver <a href="#sugerencias">Sugerencias</a>.</div>
+  <div class="footer-nav"><a href="#mundo">← Anterior</a><a href="#camara">Siguiente: Cámara →</a></div>
+</section>
+<!-- ============ CAMARA ============ -->
+<section class="page" id="camara">
+  <h1>Cámara <span class="tag">Perspectiva</span></h1>
+  <p class="subtitle">Cómo se muestra el mundo al jugador.</p>
+  <table>
+    <tr><th>Propiedad</th><th>Definición</th></tr>
+    <tr><td>Perspectiva</td><td><strong>Top-down</strong> (cenital) con <strong>FOV amplio</strong></td></tr>
+    <tr><td>Seguimiento</td><td>Sigue al vehículo del jugador mientras corre por la pista</td></tr>
+    <tr><td>Desvío (look-ahead)</td><td>La cámara se <strong>desvía ligeramente según el movimiento del auto</strong>, de modo que el jugador ve <strong>más hacia delante</strong> de su trayectoria</td></tr>
+  </table>
+  <h2>Diagrama del desvío de cámara</h2>
+  <div class="flow">
+    <div class="node">Auto en reposo<small>cámara centrada</small></div>
+    <div class="arrow">→</div>
+    <div class="node">Auto en movimiento<small>cámara se desplaza hacia donde viaja</small></div>
+    <div class="arrow">→</div>
+    <div class="node hot">Más visibilidad adelantada<small>anticipar curvas</small></div>
+  </div>
+  <h2>Requisitos de implementación</h2>
+  <ul>
+    <li>Posición de cámara = posición del auto + <strong>offset suavizado</strong> en la dirección de la velocidad.</li>
+    <li>El desplazamiento debe ser <strong>sutil</strong>: suficiente para anticipar, sin desorientar.</li>
+    <li>FOV amplio para dar sensación de velocidad y contexto de la pista.</li>
+  </ul>
+  <div class="footer-nav"><a href="#progresion">← Anterior</a><a href="#ui">Siguiente: UI →</a></div>
+</section>
+
+<!-- ============ UI ============ -->
+<section class="page" id="ui">
+  <h1>UI <span class="tag">Interfaz</span></h1>
+  <p class="subtitle">Menús e interfaz en juego. Minimalista y funcional.</p>
+
+  <h2>Menú — Vista Principal</h2>
+  <div class="card">
+    <p>Vista simple con:</p>
+    <ul>
+      <li><strong>Título del juego</strong></li>
+      <li>Botón <strong>Tracks</strong> → abre la vista Tracks</li>
+      <li>Botón <strong>Quit</strong> → cierra el juego</li>
+    </ul>
+  </div>
+
+  <h2>Menú — Vista Tracks</h2>
+  <div class="card">
+    <p>Abierta vía el botón <em>Tracks</em>. Contiene un <strong>desplazamiento horizontal</strong> con todas las pistas del juego. Cada pista muestra:</p>
+    <ul>
+      <li><strong>Nombre</strong> de la pista</li>
+      <li><strong>Mejor tiempo del jugador</strong> (si ya está completada)</li>
+      <li>Botón <strong>Jugar</strong> (solo si está desbloqueada)</li>
+    </ul>
+  </div>
+  <div class="flow">
+    <div class="node">Vista Main<small>título · Tracks · Quit</small></div>
+    <div class="arrow">⇄</div>
+    <div class="node">Vista Tracks<small>scroll horizontal de pistas</small></div>
+    <div class="arrow">→</div>
+    <div class="node hot">Jugar<small>carga la pista</small></div>
+  </div>
+
+  <h2>UI en juego (HUD)</h2>
+  <p>Muy simple — solo 2 elementos:</p>
+  <table>
+    <tr><th>Elemento</th><th>Posición</th><th>Comportamiento</th></tr>
+    <tr><td><strong>Texto Time</strong></td><td>Top-center</td><td>Muestra el <strong>tiempo actual</strong> de la pista. Si supera (es peor que) el mejor tiempo del jugador, <strong>se torna rojo</strong>. Debajo, más pequeño y en gris: el <strong>mejor tiempo del jugador</strong>, si lo hay.</td></tr>
+    <tr><td><strong>Pantalla End</strong></td><td>Overlay al completar</td><td>Aparece al completar la pista. Muestra los tiempos y 3 botones: <strong>Menú</strong>, <strong>Next Track</strong> y <strong>Retry</strong>.</td></tr>
+  </table>
+  <h2>Mockup del HUD</h2>
+  <div class="card" style="text-align:center;">
+    <div style="font-size:34px;font-weight:700;font-family:ui-monospace,Consolas,monospace;">01:23.45</div>
+    <div style="font-size:15px;color:var(--muted);">Mejor: 01:20.10</div>
+    <div style="margin-top:8px;font-size:12px;color:var(--muted);">(tiempo actual en rojo si es peor que el mejor tiempo)</div>
+  </div>
+  <div class="footer-nav"><a href="#camara">← Anterior</a><a href="#mvp">Siguiente: MVP →</a></div>
+</section>
+<!-- ============ MVP ============ -->
+<section class="page" id="mvp">
+  <h1>MVP <span class="tag">Producto Mínimo Viable</span></h1>
+  <p class="subtitle">El alcance mínimo para considerar el juego funcional.</p>
+  <div class="callout"><strong>MVP:</strong> el jugador debe tener capacidades de <strong>conducción y derrape</strong>. Debe haber <strong>10 niveles</strong> para comenzar, cada uno con aumento de dificultad.</div>
+  <h2>Checklist del MVP</h2>
+  <table>
+    <tr><th>#</th><th>Requisito</th><th>Criterio de aceptación</th></tr>
+    <tr><td>1</td><td>Conducción</td><td>El auto acelera progresivamente, frena/reversa y gira con las flechas</td></tr>
+    <tr><td>2</td><td>Drift</td><td>Espacio activa el freno electrónico; girar durante el drift toma curvas cerradas conservando impulso</td></tr>
+    <tr><td>3</td><td>Colisiones con pista</td><td>Chocar con los lados detiene/ralentiza el auto</td></tr>
+    <tr><td>4</td><td>10 pistas</td><td>Cada una más difícil que la anterior (curvas más cerradas, menos rectas)</td></tr>
+    <tr><td>5</td><td>Cronómetro + mejor tiempo</td><td>Tiempo actual top-center; rojo si es peor que el mejor; mejor tiempo en gris debajo</td></tr>
+    <tr><td>6</td><td>Menú (Main + Tracks)</td><td>Título, Tracks, Quit; scroll horizontal con nombre/mejor tiempo/Jugar por pista</td></tr>
+    <tr><td>7</td><td>Pantalla End</td><td>Tiempos + botones Menú / Next Track / Retry</td></tr>
+    <tr><td>8</td><td>Cámara top-down</td><td>FOV amplio, sigue al auto con desvío look-ahead</td></tr>
+  </table>
+  <h2>Fuera del MVP</h2>
+  <ul>
+    <li>Todo lo listado en <a href="#sugerencias">Sugerencias</a> (audio, gamepad, efectos de drift, etc.) queda para después del MVP.</li>
+  </ul>
+  <div class="footer-nav"><a href="#ui">← Anterior</a><a href="#sugerencias">Siguiente: Sugerencias →</a></div>
+</section>
+<!-- ============ SUGERENCIAS ============ -->
+<section class="page" id="sugerencias">
+  <h1>Sugerencias <span class="tag">Iteración</span></h1>
+  <p class="subtitle">Aspectos por definir, información requerida y mejoras sugeridas <em>fuera</em> del diseño actual.</p>
+
+  <h2>❓ Información requerida (definir antes/durante implementación)</h2>
+  <ul>
+    <li><strong>Umbral de aprobación:</strong> ¿cómo se determina el tiempo objetivo de cada pista? ¿Valor fijo por pista, o simplemente "completar la vuelta" ya aprueba?</li>
+    <li><strong>Desbloqueo de pistas:</strong> ¿se desbloquea la siguiente al completar la anterior, o están todas disponibles desde el inicio? ¿Qué pasa con "Next Track" si la siguiente está bloqueada?</li>
+    <li><strong>Detección de vuelta:</strong> ¿cómo se valida que la vuelta es legítima (línea de meta + checkpoints anti-atajo)?</li>
+    <li><strong>Cronómetro:</strong> ¿arranca automáticamente al inicio o con countdown 3-2-1?</li>
+    <li><strong>Persistencia:</strong> ¿los mejores tiempos se guardan entre sesiones (archivo local)?</li>
+    <li><strong>Dimensión del juego:</strong> ¿top-down en 2D real o en 3D con cámara cenital? (El proyecto Godot actual es 3D con modelos de vehículos, lo que sugiere 3D con cámara top-down.)</li>
+    <li><strong>Vehículos:</strong> ¿el jugador usa siempre el mismo auto o puede elegir entre los modelos disponibles (mini, van, bus)? ¿Tienen stats distintos?</li>
+    <li><strong>Nombres de las 10 pistas:</strong> ¿existe un listado o se inventan durante el desarrollo?</li>
+  </ul>
+
+  <h2>💡 Sugerencias de mejora (opcionales, post-MVP)</h2>
+  <ul>
+    <li><strong>Feedback de drift:</strong> marcas de neumáticos y partículas de humo al derrapar — refuerza la sensación de control sin añadir mecánicas.</li>
+    <li><strong>Audio:</strong> motor (pitch según velocidad), chirrido de ruedas en drift, sonido de colisión. No definido en el diseño actual, pero muy relevante para la experiencia "trepidante".</li>
+    <li><strong>Countdown de inicio (3-2-1-GO):</strong> estándar en racers; da un arranque limpio y consistente para comparar tiempos.</li>
+    <li><strong>Ghost / mejor vuelta fantasma:</strong> correr contra tu propio mejor tiempo — encaja perfectamente con el pilar de precisión (post-MVP).</li>
+    <li><strong>Pantalla de pausa (Esc):</strong> Retry / Menú durante la carrera.</li>
+    <li><strong>Soporte de gamepad:</strong> además de teclado.</li>
+    <li><strong>Reinicio rápido con una tecla (ej. R):</strong> acelera el loop de reintento, clave en time-attack.</li>
+    <li><strong>Flash visual al superar el mejor tiempo:</strong> el HUD ya cambia a rojo cuando vas peor; un destello verde/sónico al batir récord daría refuerzo positivo.</li>
+    <li><strong>Replay de la vuelta:</strong> cámara libre al terminar (post-MVP, alto coste).</li>
+  </ul>
+
+  <h2>🛠 Sugerencias técnicas (Godot)</h2>
+  <ul>
+    <li><strong>Física del auto:</strong> <code>VehicleBody3D</code> + <code>VehicleWheel3D</code> (Jolt) para conducción y drift; el freno de mano se mapea al handbrake nativo.</li>
+    <li><strong>Pistas:</strong> una escena por pista (<code>tracks/track_01.tscn</code> … <code>track_10.tscn</code>) con <code>Area3D</code> de meta y checkpoints.</li>
+    <li><strong>Datos de pistas:</strong> un <code>Resource</code> o JSON con nombre, escena, umbral y orden — la vista Tracks se genera desde ahí.</li>
+    <li><strong>Persistencia:</strong> <code>user://</code> con JSON para mejores tiempos y desbloqueos.</li>
+    <li><strong>Cámara:</strong> <code>Camera3D</code> cenital con <code>look_at</code> al auto + offset suavizado por velocidad (<code>lerp</code>).</li>
+    <li><strong>Input:</strong> acciones en el Input Map (<code>accelerate</code>, <code>brake</code>, <code>steer_left/right</code>, <code>drift</code>) para facilitar añadir gamepad después.</li>
+  </ul>
+  <div class="footer-nav"><a href="#mvp">← Anterior</a><a href="#concepto">Volver al inicio ↑</a></div>
+</section>
+
+</main>
+<script>
+  const pages = document.querySelectorAll('section.page');
+  const links = document.querySelectorAll('#navbar a');
+  function showPage(id) {
+    let found = false;
+    pages.forEach(p => {
+      const vis = p.id === id;
+      p.classList.toggle('visible', vis);
+      if (vis) found = true;
+    });
+    if (!found) { // hash desconocido o vacío → primera página
+      pages[0].classList.add('visible');
+      id = pages[0].id;
+    }
+    links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + id));
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', () => showPage(location.hash.slice(1)));
+  showPage(location.hash.slice(1) || pages[0].id);
+</script>
+</body>
+</html>
+
+
+
+
+

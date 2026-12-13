@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://41a4v65g1gnb"]
+
+[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_gi1h7"]
+
+[sub_resource type="Sky" id="Sky_3dx25"]
+sky_material = SubResource("PhysicalSkyMaterial_gi1h7")
+process_mode = 1
+radiance_size = 4
+
+[sub_resource type="Environment" id="Environment_4ksod"]
+background_mode = 2
+background_color = Color(0.49685967, 0.5311261, 0.5148731, 1)
+sky = SubResource("Sky_3dx25")
+ambient_light_source = 3
+ambient_light_energy = 3.0
+reflected_light_source = 2
+tonemap_mode = 2
+ssr_enabled = true
+ssr_max_steps = 128
+ssao_enabled = true
+ssao_radius = 1.6
+ssil_enabled = true
+ssil_intensity = 2.0
+sdfgi_use_occlusion = true
+sdfgi_read_sky_light = false
+glow_enabled = true
+glow_normalized = true
+glow_intensity = 0.8
+glow_bloom = 0.6
+fog_light_color = Color(0.47701067, 0.56892717, 0.6928035, 1)
+volumetric_fog_density = 0.1
+volumetric_fog_emission = Color(0.42105424, 0.46611434, 0.5346736, 1)
+volumetric_fog_emission_energy = 2.0
+volumetric_fog_ambient_inject = 2.61
+adjustment_enabled = true
+adjustment_contrast = 1.2
+adjustment_saturation = 1.6
+
+[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_3dx25"]
+
+[sub_resource type="Compositor" id="Compositor_nuoa6"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" unique_id=385695106]
+environment = SubResource("Environment_4ksod")
+camera_attributes = SubResource("CameraAttributesPractical_3dx25")
+compositor = SubResource("Compositor_nuoa6")

@@ -1,0 +1,21 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Godot 4+ ignores
+*.translation
+
+# Imported resources (the .import files ARE tracked, the generated data is not)
+.import/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Test artifacts
+*.log
+test-results/
