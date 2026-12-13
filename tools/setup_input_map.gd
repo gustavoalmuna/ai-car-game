@@ -22,12 +22,18 @@ const ACTIONS := {
 	"brake": [KEY_DOWN, KEY_S],
 	"steer_left": [KEY_LEFT, KEY_A],
 	"steer_right": [KEY_RIGHT, KEY_D],
-	"drift": [KEY_SPACE, KEY_SHIFT],
+	# Solo Espacio: Shift pasa a ser "correr" del personaje.
+	"drift": [KEY_SPACE],
 	"interact": [KEY_E, KEY_F],
 	"walk_forward": [KEY_W, KEY_UP],
 	"walk_backward": [KEY_S, KEY_DOWN],
 	"walk_left": [KEY_A, KEY_LEFT],
 	"walk_right": [KEY_D, KEY_RIGHT],
+	# Correr (a pie).
+	"run": [KEY_SHIFT],
+	# Saltar (a pie). Coincide con el freno de mano del coche, pero nunca
+	# se leen a la vez: el coche solo conduce, el personaje solo camina.
+	"jump": [KEY_SPACE],
 }
 
 

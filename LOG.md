@@ -463,6 +463,81 @@ Pendiente: formato de guardado (`user://` con JSON) y si se persiste algo mas
 **Por que.** Sin definicion concreta, y el resto de decisiones ya cubre la
 progresion: ramas A-E de skills, combustible y ciudad.
 
+### D-022 — Controles definitivos del vehiculo y del personaje
+
+**Decision.** El usuario fija los controles:
+
+**Vehiculo**: W acelera, S frena y marcha atras, A/D giran, Espacio es el freno
+de mano. Las flechas quedan como alternativa (no estorban).
+
+**Personaje (a pie)**: W avanza, S retrocede, **A/D GIRAN el personaje** (no se
+desplazan de lado), Shift presionado corre, Espacio salta.
+
+**Cambio clave en el personaje.** Antes A/D desplazaban de lado (strafe) y el
+movimiento era relativo al mundo. Ahora el movimiento es **relativo al propio
+personaje**: W avanza hacia donde mira, A/D giran. Es el control estandar de
+tercera persona.
+
+### D-023 — El freno motor anulaba el acelerador (bug del coche que no avanza)
+
+**Hallazgo.** El coche no se movia. Causa: el freno motor estaba implementado
+con `wheel.engine_force = -1.5` en las ruedas motrices. En Godot, si una rueda
+lleva su **propio** `engine_force`, el `engine_force` del cuerpo **se ignora**.
+Y como el freno motor nunca reponia ese valor a cero, al acelerar el cuerpo
+ponia 45 pero las ruedas seguian con -1.5: el coche no avanzaba.
+
+**Fix.** El `engine_force` se aplica **solo por el cuerpo** y las ruedas quedan
+a cero siempre (se fuerzan a 0 en `_ready()`). El freno motor se implementa
+como `brake` por rueda (frenado ligero al soltar el acelerador).
+
+**Leccion.** En `VehicleBody3D`/`VehicleWheel3D`, no mezclar el valor del cuerpo
+con el valor por rueda para la misma propiedad.
+
+### D-024 — El coche solo lee los controles cuando alguien lo conduce
+
+**Hallazgo.** El coche leia `accelerate`/`brake`/`steering` **siempre**, aun
+cuando el jugador iba a pie. Con los controles nuevos (W/A/S/D compartidos
+entre coche y personaje) eso haria que el coche se moviese solo.
+
+**Fix.** El coche comprueba `GameManager.is_driving()` y que el vehiculo sea el
+suyo. Si nadie conduce, queda aparcado (motor a cero, freno de motor ligero).
+
+**Ventaja.** Resuelve de paso el conflicto de Espacio (freno de mano del coche
+y salto del personaje) y de Shift (correr): nunca se leen a la vez.
+
+### D-025 — El eje de avance del personaje estaba invertido
+
+**Hallazgo.** Con W el personaje avanzaba en **+Z**, o sea hacia atras: el eje
+`walk_forward` alimentaba +Z en vez de -Z.
+
+**Fix.** El avance ahora es sobre el eje frontal del personaje
+(`-global_transform.basis.z`), no sobre el mundo.
+
+### D-026 — Calibracion de fuerzas del coche (en Newtons)
+
+**Hallazgo.** El `engine_force` se comporta como **Newtons**: 45 sobre 1000 kg
+apenas mueve el coche (0.06 m en 1 s). La doc de Godot sugiere "25-50" para
+masa 1000, pero esa escala no se corresponde con el comportamiento real.
+
+**Calibracion empirica** (con el barrido de pruebas):
+
+| Propiedad | Valor | Efecto |
+|---|---|---|
+| `engine_power` | 4000 | ~4 m/s²: llega a ~57 km/h en 1.5 s |
+| `max_speed` | 25 m/s (90 km/h) | limitador (faltaba en el codigo) |
+| `max_reverse_speed` | 8 m/s | |
+| `brake_force` | 5000 | ~8 m/s² (freno fuerte pero no violento) |
+| `reverse_force` | 2000 | ~2 m/s de marcha atras |
+| `handbrake_force` | 4000 | el drift funciona: giro de 57° derrapando |
+| `engine_brake_amount` | 800 | el coche se detiene al soltar el acelerador |
+
+**Tambien se calibro el personaje**: caminar 4 m/s, correr 8 m/s, giro 3 rad/s,
+salto 7 m/s (0.88 m de altura con gravedad 30).
+
+**Nota de depuracion.** Godot bufferiza `print()` al redirigir la salida a un
+fichero: si el proceso se mata, los ultimos prints se pierden. Los "cuelgues"
+del suite eran eso mas un timeout corto; el suite completo tarda ~8 s.
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

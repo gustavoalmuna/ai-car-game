@@ -1,32 +1,36 @@
-extends VehicleBody3D
+﻿extends VehicleBody3D
 ## Vehiculo de AICarGame.
 ##
-## Control (GDD "Mecanicas Core Gameplay"):
-##   - accelerate (flecha arriba): acelera de forma progresiva.
-##   - brake     (flecha abajo): frena en movimiento, marcha atras en parado.
-##   - steer_left / steer_right (flechas): giran el vehiculo.
-##   - drift     (espacio): freno electronico, el coche derrapa conservando impulso.
+## Control:
+##   - W / flecha arriba: acelera de forma progresiva.
+##   - S / flecha abajo: frena en movimiento, marcha atras en parado.
+##   - A / D o flechas: giran el vehiculo.
+##   - Espacio: freno de mano (drift).
 ##
-## Fisica: VehicleBody3D + VehicleWheel3D (Jolt), como propone el GDD en
-## "Sugerencias tecnicas". El drift usa el freno electronico sobre las ruedas
-## traseras, que es lo que permite tomar curvas cerradas conservando impulso.
+## El coche SOLO responde a los controles cuando alguien lo conduce
+## (GameManager.is_driving() y el vehiculo es el suyo). Si no, queda aparcado.
 ##
-## VehicleBody3D es un RigidBody3D: la fisica la resuelve el motor, aqui solo
-## se aplican las fuerzas de motor, freno y direccion.
+## Fisica: VehicleBody3D + VehicleWheel3D (Jolt). El drift usa el freno de mano
+## sobre las ruedas traseras, que es lo que permite tomar curvas cerradas
+## conservando impulso.
 
 @export_group("Engine")
-## Masa del vehiculo (kg). VehicleBody3D usa 40 por defecto; un coche real
-## ronda 1000, y de ese valor dependen las fuerzas de motor y freno.
+## Masa del vehiculo (kg). De este valor dependen las fuerzas de motor y freno.
 @export var vehicle_mass := 1000.0
-## Potencia del motor. Con masa 1000, la doc recomienda 25-50 para acelerar.
-@export var engine_power := 45.0
-## Fuerza de frenado. Con masa 1000, la doc recomienda 25-30 para frenar fuerte.
-@export var brake_force := 28.0
-## Fuerza de marcha atras.
-@export var reverse_force := 30.0
-## Freno de motor automatico al soltar el acelerador. Se aplica como fuerza
-## negativa en las ruedas motrices.
-@export var engine_brake_amount := 1.5
+## Potencia del motor, en Newtons. Calibrado empiricamente: 4000 acelera a
+## ~4 m/s^2 con masa 1000. La doc de Godot sugiere 25-50 para masa 1000, pero
+## esa escala no se corresponde con el comportamiento real.
+@export var engine_power := 4000.0
+## Velocidad maxima hacia delante (m/s).
+@export var max_speed := 25.0
+## Velocidad maxima en marcha atras (m/s).
+@export var max_reverse_speed := 8.0
+## Fuerza de frenado, en Newtons. 5000 frena a ~8 m/s^2 con masa 1000.
+@export var brake_force := 5000.0
+## Fuerza de marcha atras, en Newtons.
+@export var reverse_force := 2000.0
+## Freno de motor automatico al soltar el acelerador.
+@export var engine_brake_amount := 800.0
 
 @export_group("Steering")
 ## Angulo maximo de direccion a baja velocidad (radianes).
@@ -41,11 +45,9 @@ extends VehicleBody3D
 @export var drift_min_speed := 5.0
 ## Fuerza del freno electronico sobre las ruedas traseras.
 @export var handbrake_force := 150.0
-## Si es true, el drift tambien frena las ruedas delanteras (giro mas cerrado).
-@export var drift_steers_front := false
 ## Agarre de las ruedas traseras durante el drift (menor = derrapa mas).
 @export var drift_rear_grip := 1.2
-## Agarre normal de las ruedas traseras.
+## Agarre normal de las ruedas.
 @export var normal_rear_grip := 10.5
 
 @export_group("Collision")
@@ -60,6 +62,10 @@ var _drifting := false
 func _ready() -> void:
 	mass = vehicle_mass
 	add_to_group(&"vehicles")
+	# El engine_force de cada rueda queda a cero SIEMPRE: si una rueda lleva el
+	# suyo, el engine_force del cuerpo se ignora y el coche no avanza.
+	for wheel in _wheels():
+		wheel.engine_force = 0.0
 	# Se registra en el estado global como vehiculo disponible.
 	var manager := get_node_or_null(^"/root/GameManager")
 	if manager != null:
@@ -74,13 +80,48 @@ func _exit_tree() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	var throttle := Input.get_action_strength(&"accelerate")
-	var braking := Input.get_action_strength(&"brake")
-	var steering_input := Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
+	var driven := _is_driven()
 
-	_apply_engine(throttle, braking)
-	_apply_steering(steering_input)
-	_apply_drift(Input.is_action_pressed(&"drift"))
+	var throttle := 0.0
+	var braking := 0.0
+	var steering_input := 0.0
+	var handbrake := false
+	if driven:
+		throttle = Input.get_action_strength(&"accelerate")
+		braking = Input.get_action_strength(&"brake")
+		steering_input = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
+		handbrake = Input.is_action_pressed(&"drift")
+
+	var forward_speed := linear_velocity.dot(-global_transform.basis.z)
+	_drifting = handbrake and absf(forward_speed) >= drift_min_speed
+
+	# Motor. SOLO por el cuerpo: ver _ready().
+	# Con limitador de velocidad: al llegar al maximo, deja de empujar.
+	engine_force = 0.0
+	if throttle > 0.0 and forward_speed < max_speed:
+		engine_force = engine_power * throttle
+	elif braking > 0.0 and forward_speed <= 0.5 and forward_speed > -max_reverse_speed:
+		# Marcha atras: S invierte la marcha cuando el coche esta parado.
+		engine_force = -reverse_force * braking
+
+	# Direccion, en radianes. Se reduce con la velocidad: a alta velocidad un
+	# giro brusco desestabiliza el coche.
+	var falloff := clampf(absf(forward_speed) / steer_speed_falloff, 0.0, 1.0)
+	steering = clampf(steering_input, -1.0, 1.0) * lerpf(
+		max_steer_angle, steer_angle_at_max_speed, falloff)
+
+	# Frenos por rueda: frenado, freno motor al soltar el acelerador, y freno
+	# de mano sobre las ruedas traseras.
+	for wheel in _wheels():
+		var wheel_brake := 0.0
+		if braking > 0.0 and forward_speed > 0.5:
+			wheel_brake = brake_force * braking
+		elif throttle <= 0.0 and braking <= 0.0:
+			wheel_brake = engine_brake_amount
+		if wheel.is_in_group(&"rear") and _drifting:
+			wheel_brake = handbrake_force
+		wheel.brake = wheel_brake
+		wheel.wheel_friction_slip = drift_rear_grip if (wheel.is_in_group(&"rear") and _drifting) else normal_rear_grip
 
 	# La posicion global del vehiculo se publica en GameManager.
 	var manager := get_node_or_null(^"/root/GameManager")
@@ -88,70 +129,24 @@ func _physics_process(_delta: float) -> void:
 		manager.call(&"update_vehicle_position", global_position)
 
 
-## Acelera, frena o marcha atras con una sola tecla: el vehiculo decide segun
-## el sentido de la marcha (GDD "Controles": abajo = frena o reversa).
-func _apply_engine(throttle: float, braking: float) -> void:
-	var forward_speed := linear_velocity.dot(-global_transform.basis.z)
-
-	if throttle > 0.0:
-		engine_force = engine_power * throttle
-		brake = 0.0
-	elif braking > 0.0:
-		if forward_speed > 0.5:
-			# Frenando hacia delante.
-			engine_force = 0.0
-			brake = brake_force * braking
-		else:
-			# Marcha atras.
-			engine_force = -reverse_force * braking
-			brake = 0.0
-	else:
-		engine_force = 0.0
-		brake = 0.0
-
-	# Freno de motor: fuerza negativa suave en las ruedas motrices.
-	_apply_engine_brake(throttle, braking)
-
-
-## Freno de motor: cuando no se acelera ni se frena, las ruedas motrices
-## reciben una fuerza negativa suave para que el coche decelere solo.
-func _apply_engine_brake(throttle: float, braking: float) -> void:
-	if throttle > 0.0 or braking > 0.0:
-		return
-	for wheel in _wheels():
-		if wheel.use_as_traction:
-			wheel.engine_force = -engine_brake_amount
-
-
-## El angulo de direccion se reduce con la velocidad: a alta velocidad un giro
-## brusco desestabiliza el coche. El valor va en radianes.
-func _apply_steering(steering_input: float) -> void:
-	var speed := absf(linear_velocity.dot(-global_transform.basis.z))
-	var falloff := clampf(speed / steer_speed_falloff, 0.0, 1.0)
-	var angle := lerpf(max_steer_angle, steer_angle_at_max_speed, falloff)
-	steering = clampf(steering_input, -1.0, 1.0) * angle
-
-
-## El freno electronico bloquea las ruedas traseras: el coche derrapa y
-## conserva impulso al salir de la curva.
-func _apply_drift(requested: bool) -> void:
-	_drifting = requested and linear_velocity.length() >= drift_min_speed
-
-	for wheel in _wheels():
-		if wheel.is_in_group(&"rear"):
-			wheel.brake = handbrake_force if _drifting else 0.0
-			wheel.wheel_friction_slip = drift_rear_grip if _drifting else normal_rear_grip
-		elif drift_steers_front and _drifting:
-			wheel.brake = handbrake_force * 0.5
-
-
-## VehicleBody3D no expone get_wheels(): se buscan los hijos de tipo rueda.
+## VehicleBody3D no expone get_wheels(): se recorren los hijos de tipo rueda.
 func _wheels() -> Array[VehicleWheel3D]:
 	var found: Array[VehicleWheel3D] = []
 	for child in get_children():
 		if child is VehicleWheel3D:
 			found.append(child as VehicleWheel3D)
 	return found
+
+
+## True si el jugador esta subido a ESTE vehiculo. Si no, el coche no lee los
+## controles de conduccion.
+func _is_driven() -> bool:
+	var manager := get_node_or_null(^"/root/GameManager")
+	if manager == null:
+		return false
+	if not manager.call(&"is_driving"):
+		return false
+	return manager.call(&"get_vehicle") == self
 
 
 ## Consultas para HUD, camara y tests.

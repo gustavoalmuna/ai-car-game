@@ -42,6 +42,12 @@ func assert_gt(actual, threshold, label: String = "") -> void:
 	_record(label, "assert_gt", "expected %s > %s" % [_str(actual), _str(threshold)])
 
 
+func assert_lt(actual, threshold, label: String = "") -> void:
+	if actual < threshold:
+		return
+	_record(label, "assert_lt", "expected %s < %s" % [_str(actual), _str(threshold)])
+
+
 func assert_ge(actual, threshold, label: String = "") -> void:
 	if actual >= threshold:
 		return

@@ -2,7 +2,8 @@ extends CharacterBody3D
 ## Controlador del jugador de AICarGame.
 ##
 ## Dos modos:
-##   - A pie: se mueve con WASD en vista top-down.
+##   - A pie: W avanza, S retrocede, A/D GIRAN el personaje (no se desplazan
+##     de lado), Shift corre y Espacio salta.
 ##   - En el vehiculo: el vehiculo conduce. El jugador desaparece (opcion B,
 ##     decision D-004) y reaparece al lado del conductor cuando bajas.
 ##
@@ -14,12 +15,18 @@ extends CharacterBody3D
 const INTERACT_ACTION := &"interact"
 
 @export_group("Movement")
-## Velocidad maxima a pie (m/s).
-@export var walk_speed := 6.0
+## Velocidad al caminar (m/s).
+@export var walk_speed := 4.0
+## Velocidad al correr con Shift (m/s).
+@export var run_speed := 8.0
+## Rapidez de giro con A/D (rad/s).
+@export var turn_rate := 3.0
 ## Aceleracion a pie (m/s^2).
 @export var walk_acceleration := 40.0
 ## Frenado a pie (m/s^2).
 @export var walk_deceleration := 50.0
+## Impulso del salto (m/s).
+@export var jump_velocity := 7.0
 
 @export_group("Character Mesh")
 ## Mesh opcional del personaje. Se muestra solo a pie.
@@ -70,23 +77,32 @@ func set_control_enabled(enabled: bool) -> void:
 ## ------------------------------------------------------------- A pie
 
 func _walk(delta: float) -> void:
-	var input_dir := Vector2(
-		Input.get_axis(&"walk_left", &"walk_right"),
-		Input.get_axis(&"walk_backward", &"walk_forward")
-	)
-	if input_dir.length() > 1.0:
-		input_dir = input_dir.normalized()
+	# A/D GIRAN el personaje: A aumenta la rotacion (izquierda) y D la
+	# disminuye (derecha). En Godot la rotacion positiva gira a la izquierda
+	# porque el frente es -Z.
+	var turn := Input.get_axis(&"walk_left", &"walk_right")
+	rotation.y -= turn * turn_rate * delta
 
-	var desired := Vector3(input_dir.x, 0.0, input_dir.y) * walk_speed
+	# W avanza y S retrocede, sobre el eje frontal del propio personaje.
+	var forward_input := Input.get_axis(&"walk_backward", &"walk_forward")
+	var running := Input.is_action_pressed(&"run")
+	var speed := run_speed if running else walk_speed
+
+	var forward := -global_transform.basis.z
+	var desired := forward * forward_input * speed
 
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if horizontal.length() > 0.01:
-		horizontal = horizontal.move_toward(desired, walk_deceleration * delta)
-	else:
+	if absf(forward_input) > 0.01:
 		horizontal = horizontal.move_toward(desired, walk_acceleration * delta)
+	else:
+		horizontal = horizontal.move_toward(Vector3.ZERO, walk_deceleration * delta)
 
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
+
+	# Espacio salta, si esta en el suelo.
+	if Input.is_action_just_pressed(&"jump") and is_on_floor():
+		velocity.y = jump_velocity
 
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
@@ -94,11 +110,6 @@ func _walk(delta: float) -> void:
 		velocity.y = 0.0
 
 	move_and_slide()
-
-	# En vista top-down el personaje mira hacia donde se mueve.
-	if horizontal.length() > 0.1:
-		var target_yaw := atan2(-horizontal.x, -horizontal.z)
-		rotation.y = lerp_angle(rotation.y, target_yaw, 1.0 - exp(-12.0 * delta))
 
 
 ## ------------------------------------------------------- Entrar / salir
