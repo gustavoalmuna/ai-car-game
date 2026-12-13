@@ -12,6 +12,7 @@ config/icon="res://icon.svg"
 _mcp_game_helper="*res://addons/godot_ai/runtime/game_helper.gd"
 PhantomCameraManager="*uid://duq6jhf6unyis"
 GoRuntime="*uid://dhcq8ens8q838"
+GameManager="*res://scripts/global/game_manager.gd"
 
 [display]
 

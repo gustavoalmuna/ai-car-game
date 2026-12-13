@@ -53,6 +53,8 @@ func _build_main(b: Node) -> void:
 		main.add_child(player)
 
 	# --- Camara top-down
+	# No se fija "target": la camara consulta a GameManager para saber a quien
+	# seguir (el coche si se conduce, el jugador si va a pie).
 	var camera := Camera3D.new()
 	camera.name = "TopDownCamera"
 	camera.set_script(load(b.CAMERA_SCRIPT))
@@ -60,8 +62,6 @@ func _build_main(b: Node) -> void:
 	camera.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	camera.fov = 70.0
 	camera.current = true
-	if car != null:
-		camera.set("target", car)
 	main.add_child(camera)
 
 	b.set_owner_recursive(main, main)

@@ -63,11 +63,28 @@ func _process(delta: float) -> void:
 	)
 
 
+## Objetivo a seguir:
+##   1. El objetivo asignado en el editor.
+##   2. Si no hay, el vehiculo que GameManager dice que se esta conduciendo.
+##   3. Si no hay, el jugador.
+##
+## Asi la camara sigue al coche conduciendo y al jugador a pie, sin tener que
+## reconfigurarla.
 func _resolve_target() -> Node3D:
 	if is_instance_valid(target):
 		return target
 
-	# Busca al jugador que conduzca o, si no, al primer jugador de la escena.
+	var manager := get_node_or_null(^"/root/GameManager")
+	if manager != null:
+		var driving: Variant = manager.call(&"get_vehicle")
+		if driving is Node3D and is_instance_valid(driving):
+			return driving as Node3D
+
+		var walker: Variant = manager.call(&"get_player")
+		if walker is Node3D and is_instance_valid(walker):
+			return walker as Node3D
+
+	# Ultimo recurso: el primer jugador de la escena.
 	for node in get_tree().get_nodes_in_group(&"players"):
 		if node is Node3D:
 			return node as Node3D

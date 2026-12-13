@@ -26,11 +26,22 @@ func save_scene(root: Node, path: String) -> void:
 		print("OK ", path)
 
 
-## Marca todos los descendientes como propiedad de root, necesario para que
+## Marca los descendientes creados por nosotros como propiedad de root, para que
 ## PackedScene.pack() los incluya.
+##
+## IMPORTANTE: no se baja dentro de las escenas ya instanciadas. Si se cambia
+## el "owner" de los nodos internos de una instancia, pack() guarda esos nodos
+## DOS veces: una como parte de la instancia y otra como hijos propios del
+## root. El resultado es una escena con el contenido duplicado.
+##
+## En una escena instanciada solo se marca la raiz: el interior ya tiene sus
+## propios owners y Godot lo guarda como una referencia.
 func set_owner_recursive(node: Node, owner: Node) -> void:
 	for child in node.get_children():
 		child.owner = owner
+		# Si es la raiz de una escena instanciada, su interior se deja intacto.
+		if child.scene_file_path != "":
+			continue
 		set_owner_recursive(child, owner)
 
 

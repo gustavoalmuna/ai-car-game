@@ -25,8 +25,7 @@ func test_car_and_player_stay_on_the_ground() -> bool:
 	assert_true(car != null, "el coche esta en la escena")
 	assert_true(player != null, "el jugador esta en la escena")
 	if car == null or player == null:
-		scene.queue_free()
-		await Engine.get_main_loop().process_frame
+		await release_scene(scene)
 		return true
 
 	var car_start_y: float = car.global_position.y
@@ -39,12 +38,12 @@ func test_car_and_player_stay_on_the_ground() -> bool:
 	var car_end_y: float = car.global_position.y
 	var player_end_y: float = player.global_position.y
 
-	# El coche no debe hundirse mas de medio metro por debajo de su origen.
+	# El jugador no debe hundirse mas de medio metro por debajo de su origen.
 	assert_gt(car_end_y, car_start_y - 0.5, "el coche no se hunde")
 	# El jugador debe seguir sobre el suelo (no caer al vacio).
 	assert_gt(player_end_y, -1.0, "el jugador no cae al vacio")
 
-	scene.queue_free()
-	await Engine.get_main_loop().process_frame
+	await release_scene(scene)
 	return true
+
 

@@ -6,50 +6,44 @@
 
 
 func test_main_scene_has_camera() -> bool:
-	var packed: PackedScene = load("res://scenes/MainGame.tscn")
-	assert_true(packed != null, "MainGame carga")
-	if packed == null:
-		return true
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
 
-	var scene: Node = packed.instantiate()
 	var camera := _find_current_camera(scene)
 	assert_true(camera != null, "hay una camara current")
-	scene.free()
+
+	await release_scene(scene)
 	return true
 
 
 func test_main_scene_has_light_and_environment() -> bool:
-	var packed: PackedScene = load("res://scenes/MainGame.tscn")
-	assert_true(packed != null, "MainGame carga")
-	if packed == null:
-		return true
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
 
-	var scene: Node = packed.instantiate()
 	var collector := _SceneFacts.new()
 	_collect(scene, collector)
 
 	assert_true(collector.has_directional_light, "hay luz direccional")
 	assert_true(collector.has_world_environment, "hay WorldEnvironment")
-	scene.free()
+
+	await release_scene(scene)
 	return true
 
 
 func test_car_scene_has_wheels_and_collision() -> bool:
-	var packed: PackedScene = load("res://scenes/vehicles/car.tscn")
-	assert_true(packed != null, "car.tscn carga")
-	if packed == null:
-		return true
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
 
-	var scene: Node = packed.instantiate()
-	assert_true(scene is VehicleBody3D, "el coche es un VehicleBody3D")
+	assert_true(scene.get_node(^"Car") is VehicleBody3D, "el coche es un VehicleBody3D")
 
+	var car: Node3D = scene.get_node(^"Car")
 	var wheels := 0
 	var steering_wheels := 0
 	var traction_wheels := 0
 	var rear_wheels := 0
 	var has_collision := false
 
-	for child in scene.get_children():
+	for child in car.get_children():
 		if child is VehicleWheel3D:
 			wheels += 1
 			var wheel := child as VehicleWheel3D
@@ -67,39 +61,36 @@ func test_car_scene_has_wheels_and_collision() -> bool:
 	assert_eq(traction_wheels, 2, "2 ruedas motrices")
 	assert_eq(rear_wheels, 2, "2 ruedas son traseras (grupo rear)")
 	assert_true(has_collision, "el coche tiene colision de chasis")
-	scene.free()
+
+	await release_scene(scene)
 	return true
 
 
 func test_track_has_collision_bodies() -> bool:
-	var packed: PackedScene = load("res://scenes/tracks/track_01.tscn")
-	assert_true(packed != null, "track_01 carga")
-	if packed == null:
-		return true
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
 
-	var scene: Node = packed.instantiate()
 	var collector := _SceneFacts.new()
 	_collect(scene, collector)
 
 	# Suelo + asfalto + muros: debe haber varios cuerpos con colision.
 	assert_gt(collector.static_bodies, 5, "la pista tiene varios cuerpos con colision")
 	assert_gt(collector.areas, 0, "la pista tiene area de meta")
-	scene.free()
+
+	await release_scene(scene)
 	return true
 
 
 func test_player_scene_has_collision_and_mesh_slot() -> bool:
-	var packed: PackedScene = load("res://scenes/player/player.tscn")
-	assert_true(packed != null, "player.tscn carga")
-	if packed == null:
-		return true
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
 
-	var scene: Node = packed.instantiate()
-	assert_true(scene is CharacterBody3D, "el jugador es un CharacterBody3D")
+	var player: Node3D = scene.get_node(^"Player")
+	assert_true(player is CharacterBody3D, "el jugador es un CharacterBody3D")
 
 	var has_collision := false
 	var has_mesh_slot := false
-	for child in scene.get_children():
+	for child in player.get_children():
 		if child is CollisionShape3D:
 			has_collision = true
 		if child.name == "CharacterMesh":
@@ -107,7 +98,8 @@ func test_player_scene_has_collision_and_mesh_slot() -> bool:
 
 	assert_true(has_collision, "el jugador tiene colision")
 	assert_true(has_mesh_slot, "el jugador tiene hueco para el mesh (CharacterMesh)")
-	scene.free()
+
+	await release_scene(scene)
 	return true
 
 
@@ -118,6 +110,12 @@ func test_input_actions_exist() -> bool:
 
 
 # ------------------------------------------------------------------ Utilidades
+
+## Instancia MainGame y la anade al arbol.
+##
+## Todos los tests usan este mismo patron: instanciar, anadir al arbol,
+## esperar un frame y liberar con free(). Mezclar escenas anadidas y escenas
+## sueltas deja el arbol inconsistente entre tests y cuelga el runner.
 
 ## Recolector de datos de la escena. Se usa en vez de lambdas porque las
 ## lambdas de GDScript capturan por valor: asignar dentro de la lambda no
@@ -150,4 +148,6 @@ func _find_current_camera(node: Node) -> Camera3D:
 		if found == null:
 			found = _find_current_camera(child)
 	return found
+
+
 

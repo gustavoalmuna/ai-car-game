@@ -60,6 +60,17 @@ var _drifting := false
 func _ready() -> void:
 	mass = vehicle_mass
 	add_to_group(&"vehicles")
+	# Se registra en el estado global como vehiculo disponible.
+	var manager := get_node_or_null(^"/root/GameManager")
+	if manager != null:
+		manager.call(&"register_vehicle", self)
+
+
+func _exit_tree() -> void:
+	# Al salir de la escena se quita de la lista de vehiculos disponibles.
+	var manager := get_node_or_null(^"/root/GameManager")
+	if manager != null:
+		manager.call(&"unregister_vehicle", self)
 
 
 func _physics_process(_delta: float) -> void:
@@ -70,6 +81,11 @@ func _physics_process(_delta: float) -> void:
 	_apply_engine(throttle, braking)
 	_apply_steering(steering_input)
 	_apply_drift(Input.is_action_pressed(&"drift"))
+
+	# La posicion global del vehiculo se publica en GameManager.
+	var manager := get_node_or_null(^"/root/GameManager")
+	if manager != null:
+		manager.call(&"update_vehicle_position", global_position)
 
 
 ## Acelera, frena o marcha atras con una sola tecla: el vehiculo decide segun
