@@ -273,6 +273,45 @@ escribir.
 
 Las acciones `ui_*` originales **no se tocan**: las usa el FPC y el editor.
 
+### D-011 — Todo cambio queda commiteado como cambio aprobado
+
+**Decision.** Todo cambio que el agente haga dentro de un proyecto queda
+**commiteado**, salvo que el usuario diga lo contrario. Esta regla es global
+(esta en `~/.cline/rules/hola-ai-workflow.md`) y aplica a todos los proyectos.
+
+**Incluye.** Codigo, escenas, assets, configuracion, documentacion, y tambien
+los cambios que genera el propio editor (reserializacion de `.tscn`, recalculo
+de `.import`, regeneracion de `.uid`): forman parte del estado real del
+proyecto.
+
+**Condiciones.**
+
+1. Antes de commitear, **verificar que el proyecto sigue funcionando** (tests,
+   arranque). Un commit que rompe el proyecto no es un cambio aprobado.
+2. Mensajes de commit descriptivos, en el idioma del proyecto.
+3. Separar por concerns: funcionalidad, refactor y chores van en commits
+   distintos.
+4. **No hacer `git push`** salvo peticion explicita. Commitear es parte del
+   trabajo; publicar en un remoto no.
+5. Si el proyecto no es un repo git, inicializarlo y empezar a commitear.
+
+**Excepcion.** Si el cambio es claramente destructivo o irreversible (borrar
+datos, migraciones sin copia, push a produccion), preguntar antes aunque la
+regla diga que si.
+
+**Nota.** Esta regla **reemplaza** la del pack `hola-ai` original, que decia
+"Nunca hagas commits: propones el mensaje y commiteo yo". El pack se usa
+adaptado; la regla global manda.
+
+### D-012 — La posicion de salida se calcula al BAJAR del vehiculo
+
+**Decision.** La posicion donde reaparece el jugador se calcula en
+`exit_vehicle()`, no en `enter_vehicle()`.
+
+**Por que.** Si se calcula al subir y el coche gira mientras se conduce, el
+jugador baja por un lado que ya no es el del conductor. Se verifico con un
+test: girando el coche 90 grados antes de bajar, el lateral salia negativo.
+
 ---
 
 ## Trampas tecnicas (Godot 4.7)
