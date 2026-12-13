@@ -81,9 +81,68 @@ Repo con **Git LFS** (texturas .png/.exr y modelos). `.godot/` está ignorado.
 ## Estructura
 
 ```
-scenes/       escenas del juego
-scripts/      scripts de juego
-tests/        runner y tests headless
-docs/GDD.html documento de diseño
-addons/       plugins de terceros (csg_blockout, asset_placer, godot_ai, ...)
+scenes/
+  MainGame.tscn          escena principal (run/main_scene)
+  testing.tscn           escena de pruebas original (shaders, agua, luz). NO se usa como main.
+  world_environment.tscn cielo + SSAO + niebla, reutilizado por MainGame
+  player/player.tscn     prefab del jugador (CharacterBody3D + controlador top-down)
+  vehicles/car.tscn      prefab del coche (VehicleBody3D + 4 VehicleWheel3D + modelo mini)
+  tracks/track_01.tscn   pista de prueba (circuito rectangular con colisiones)
+scripts/
+  vehicle/car.gd          fisica y control del coche
+  vehicle/top_down_camera.gd  camara cenital con look-ahead
+  player/player_controller.gd  movimiento a pie, entrar/salir del vehiculo
+tools/                   generadores de escenas (ver abajo)
+addons/                  plugins de terceros (csg_blockout, asset_placer, godot_ai, ...)
 ```
+
+## Escena principal
+
+`res://scenes/MainGame.tscn` es la `run/main_scene` del proyecto. Assembla:
+entorno + sol + pista + coche + jugador + camara top-down.
+
+**Todo es visible y editable en el editor.** Las escenas son `.tscn` normales.
+
+Los generadores en `tools/` reconstruyen esas escenas de forma reproducible:
+
+```powershell
+$godot = "F:\DiscoDuroExterno\GameDev2\Proyectos Godot 4\Godot47\Godot_v4.7.2-stable_win64.exe"
+$project = "F:\DiscoDuroExterno\GameDev2\Proyectos Godot 4\3D\ai-car-game"
+
+& $godot --headless --path $project --script res://tools/build_car.gd
+& $godot --headless --path $project --script res://tools/build_player.gd
+& $godot --headless --path $project --script res://tools/build_track.gd
+& $godot --headless --path $project --script res://tools/build_main_game.gd
+& $godot --headless --path $project --script res://tools/setup_input_map.gd
+& $godot --headless --path $project --script res://tools/set_main_scene.gd
+```
+
+Ojo: al regenerar se **sobrescribe** lo que se haya editado a mano en el
+editor. Si editas una escena, edita el generador correspondiente.
+
+## Controles
+
+| Accion | Tecla | Contexto |
+|---|---|---|
+| `accelerate` | Flecha arriba / W | coche |
+| `brake` | Flecha abajo / S | coche (frena o marcha atras) |
+| `steer_left` / `steer_right` | Flechas izq/der / A-D | coche |
+| `drift` | Espacio / Shift | coche (freno electronico) |
+| `interact` | E / F | entrar o salir del vehiculo |
+| `walk_*` | WASD / flechas | jugador a pie |
+
+El FPC original (`quality-godot-first-person/`) **no se usa** en MainGame y no
+se modifica. El controlador del juego es propio (`scripts/player/`).
+
+## Modelo del coche
+
+`models/mini.glb` viene en escala 0.004 (el coche mide 39 unidades). La escena
+lo escala a **0.1** para que mida 3.9 m, y lo rota 180 grados porque el modelo
+apunta a +Z y en Godot el frente es -Z.
+
+Sus cuatro ruedas (`teer_left_front`, etc.) se **ocultan** y se sustituyen por
+`VehicleWheel3D`, que giran y frenan de verdad. Las traseras llevan el grupo
+`rear` (persistent) para que el script del coche las localice.
+
+Fisica: `VehicleBody3D` es un `RigidBody3D`. **No tiene** `move_and_slide()`,
+`is_on_floor()` ni `get_wheels()`. El steering va en **radianes**.

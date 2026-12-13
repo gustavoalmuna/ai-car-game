@@ -31,7 +31,7 @@ func _initialize() -> void:
 		return
 
 	for path in files:
-		_run_file(path)
+		await _run_file(path)
 
 	_report()
 
@@ -74,7 +74,7 @@ func _run_file(path: String) -> void:
 		return
 
 	for method in methods:
-		_run_test(path, script, method)
+		await _run_test(path, script, method)
 
 
 func _test_methods(script: Script) -> Array[String]:
@@ -94,7 +94,9 @@ func _run_test(path: String, script: Script, method: String) -> void:
 	# A fresh instance per test keeps the recorded failures isolated.
 	var instance = script.new()
 
-	var result: Variant = instance.call(method)
+	# The call is always awaited: a test may be a coroutine (it can await
+	# physics frames or timers). Awaiting a plain value returns it unchanged.
+	var result: Variant = await instance.call(method)
 
 	var failures: Array[String] = []
 	var recorded: Variant = instance.get("failures")

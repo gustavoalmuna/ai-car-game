@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/player/player_controller.gd" id="1_8afob"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_dovo2"]
+radius = 0.35
+height = 1.8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gmlin"]
+albedo_color = Color(0.85, 0.35, 0.25, 1)
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_lvxji"]
+radius = 0.35
+height = 1.7
+
+[node name="Player" type="CharacterBody3D" unique_id=1673256384]
+script = ExtResource("1_8afob")
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1658510893]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+shape = SubResource("CapsuleShape3D_dovo2")
+
+[node name="CharacterMesh" type="Node3D" parent="." unique_id=1537945261]
+
+[node name="Placeholder" type="MeshInstance3D" parent="CharacterMesh" unique_id=737141117]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.85, 0)
+material_override = SubResource("StandardMaterial3D_gmlin")
+mesh = SubResource("CapsuleMesh_lvxji")
