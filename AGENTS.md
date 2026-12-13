@@ -20,6 +20,40 @@ skills, construcción de la ciudad, escala, persistencia, tensión trepidante
 vs. cozy, perks de ciudad). **No las inventes ni las asumas sin preguntar**:
 son las decisiones caras de cambiar.
 
+## Contexto del juego
+
+**El bucle** (detalle en `docs/GDD.md` → Game Loop):
+
+```
+Panel → Tienda → Paquete → Conducción → Cliente → Cobro → Skills/Bencina → ...
+```
+
+1. Abrir el **panel de pedidos** y seleccionar un paquete.
+2. Ir a la **tienda** y hablar con el vendedor: entrega el paquete, que se
+   guarda en el auto como variable (estado `RECOGIDO`).
+3. Conducir al **edificio del cliente**: afuera hay un punto demarcado.
+4. Dejar el paquete: el pedido pasa a `ENTREGADO`, se cobra, y el punto
+   desaparece a los ~10 s.
+5. Invertir el dinero en **skills** o **repostar bencina**.
+
+**Decisiones caras** (cambiarlas después cuesta trabajo — no las inventes,
+pregúntame; ver `docs/GDD.md` → Información requerida):
+
+| Decisión | Por qué importa |
+|---|---|
+| Curva de pago | Define toda la economía ($2–$4 cerca, $30–$60 lejos) |
+| Números de combustible | Cuántos pedidos caben entre repostajes |
+| Costes y niveles de skills | Define la progresión |
+| Interacción con el vendedor | A pie o desde el coche: cambia el flujo de recogida |
+| Escala de clientes | Define cómo se construye la ciudad |
+
+**Backlog.** Regenerado para el diseño delivery: 9 historias verticales, desde
+el dinero (stack del bucle) hasta las 5 tiendas, pasando por el walking
+skeleton (primer pedido completo), los blockouts de la ciudad, el panel de
+pedidos, el pago por distancia, el combustible, la persistencia y el panel de
+skills. Lo que ya funciona (coche, jugador, GameManager, cámara) no está en el
+backlog: partió de ahí.
+
 ## Stack
 
 - Godot **4.7.2** (Forward Plus), física **Jolt**

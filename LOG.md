@@ -691,8 +691,21 @@ primera calle de la ciudad.
 
 ### Backlog
 
-El backlog arcade quedo **obsoleto** con el cambio de diseño. Hay que
-regenerarlo con `/backlog` desde `docs/GDD.md`.
+Regenerado para el diseño delivery: **9 historias verticales**.
+
+1. Ver el dinero ganado *(stack del bucle)*.
+2. Completar el primer delivery *(walking skeleton: tienda, paquete, cliente,
+   cobro)*.
+3. Ciudad con blockouts (calles, edificios, casas, tiendas, arboles).
+4. Panel de pedidos con varias entregas.
+5. Pago que escala con la distancia.
+6. Combustible y 2 bencineras.
+7. Persistencia del dinero.
+8. Panel de skills.
+9. 5 tiendas repartidas por la ciudad.
+
+Lo que ya funciona (coche, jugador, GameManager, camara) no esta en el backlog:
+partio de ahí. Las historias se van tomando en orden con `/story` → `/pair`.
 
 ---
 
