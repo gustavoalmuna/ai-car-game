@@ -19,3 +19,6 @@ desktop.ini
 # Test artifacts
 *.log
 test-results/
+
+# Editor temp files
+*.tmp
