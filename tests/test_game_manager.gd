@@ -76,8 +76,9 @@ func test_exiting_places_the_player_on_the_driver_side() -> bool:
 	manager.call(&"enter_vehicle", car)
 	await Engine.get_main_loop().process_frame
 
-	# El coche mira en una direccion conocida para comprobar el lado.
-	car.global_rotation = Vector3.ZERO
+	# El coche gira mientras se conduce: el jugador debe bajar SIEMPRE por el
+	# lado del conductor, sea cual sea la orientacion actual del vehiculo.
+	car.global_rotation = Vector3(0.0, PI / 2.0, 0.0)
 	manager.call(&"exit_vehicle")
 	await Engine.get_main_loop().process_frame
 

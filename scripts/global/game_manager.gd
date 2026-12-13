@@ -152,11 +152,8 @@ func enter_vehicle(target: Node3D) -> void:
 	vehicle = target
 	vehicle_position = target.global_position
 
-	# Posicion de salida: al lado izquierdo del vehiculo (lado del conductor).
-	_exit_position = _driver_side_position(target)
-
 	if player != null and is_instance_valid(player):
-		player_position = _exit_position
+		player_position = _driver_side_position(target)
 		_set_player_collisions_enabled(player, false)
 		_set_player_mesh_visible(player, false)
 		# El jugador deja de moverse solo mientras conduce.
@@ -173,6 +170,10 @@ func exit_vehicle() -> void:
 	var leaving := vehicle
 
 	if player != null and is_instance_valid(player):
+		# La posicion de salida se calcula AHORA, con la orientacion actual del
+		# vehiculo: el coche puede haber girado mientras se conducia, y el
+		# jugador debe bajar siempre por el lado del conductor.
+		_exit_position = _driver_side_position(leaving)
 		player.global_position = _exit_position
 		player_position = _exit_position
 		_set_player_collisions_enabled(player, true)
