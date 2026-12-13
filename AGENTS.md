@@ -2,14 +2,23 @@
 
 ## Qué es
 
-Arcade racer top-down (time-attack) en Godot 4.7. El jugador completa **una vuelta** por
-pista en el menor tiempo posible. 10 pistas de dificultad creciente. PC/Windows, teclado.
+**Juego de delivery en auto**, cozy con simulación ligera e incremental. El
+jugador conduce de forma trepidante por las calles de una ciudad, recogiendo
+pedidos en tiendas y entregándolos a los clientes. Cada pedido pagado se
+convierte en dinero para el panel de skills. PC/Windows, teclado.
 
-El diseño completo vive en `docs/GDD.html` (léelo antes de tocar mecánicas).
-El GDD tiene una sección "Sugerencias" con 8 decisiones **pendientes** (umbral de
-aprobación, desbloqueo, validación de vuelta, arranque del cronómetro, persistencia,
-dimensión, vehículos, nombres de pistas). **No las inventes ni las asumas sin
-preguntar**: son las decisiones caras de cambiar.
+**El diseño cambió de género**: antes era un arcade time-attack de vueltas
+(10 pistas, umbral de aprobación). Ahora es delivery en una ciudad abierta. La
+conducción y sus físicas **no cambiaron**; el resto del bucle sí.
+
+El diseño completo vive en `docs/GDD.md` (léelo antes de tocar mecánicas). El
+diseño anterior está archivado en `docs/GDD-arcade.html`.
+
+El GDD tiene una sección **"Información requerida"** con 9 decisiones
+**pendientes** (loop de pedidos, punto de entrega, fórmula de pago, lista de
+skills, construcción de la ciudad, escala, persistencia, tensión trepidante
+vs. cozy, perks de ciudad). **No las inventes ni las asumas sin preguntar**:
+son las decisiones caras de cambiar.
 
 ## Stack
 

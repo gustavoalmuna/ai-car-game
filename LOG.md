@@ -312,6 +312,58 @@ adaptado; la regla global manda.
 jugador baja por un lado que ya no es el del conductor. Se verifico con un
 test: girando el coche 90 grados antes de bajar, el lateral salia negativo.
 
+### D-013 — CAMBIO DE GENERO: de arcade a cozy delivery
+
+**Decision.** La premisa del juego cambia por completo:
+
+- **Antes**: arcade racer, time-attack. Una vuelta cronometrada por pista,
+  10 pistas, umbral de aprobacion, Retry/Next Track.
+- **Ahora**: **delivery en auto**, cozy con simulacion ligera e incremental.
+  El jugador conduce de forma trepidante por las calles de una ciudad, recogiendo
+  pedidos en tiendas y entregandolos a los clientes. Cada pedido pagado se
+  convierte en dinero, y el dinero se invierte en un panel de skills.
+
+**Que se mantiene.** La conduccion y sus fisicas: `VehicleBody3D` +
+`VehicleWheel3D` (Jolt), acelerar/frenar/reversa/girar, drift con freno
+electronico. Es lo unico que no cambia.
+
+**Que cambia.**
+
+| | Arcade (antes) | Delivery (ahora) |
+|---|---|---|
+| Objetivo | Vuelta cronometrada | Entregar pedidos |
+| Mundo | 10 pistas independientes | Una ciudad abierta |
+| Fracaso | Si no bajas el umbral, no apruebas | No hay fracaso |
+| Recompensa | Mejor tiempo | Dinero por pedido |
+| Progresion | Desbloqueo de pistas | Panel de skills |
+
+**Tension a resolver.** La conduccion es "trepidante" pero el genero es "cozy".
+Son opuestos en la superficie: un cozy no presiona, y "trepidante" suena a
+presion. La resolucion provisional: la velocidad y el feel del coche son
+trepidantes, pero no hay cronometro ni deadline que obligue. Pendiente de
+confirmar (ver preguntas abiertas del GDD).
+
+**Impacto en el backlog.** El backlog arcade quedo obsoleto: las historias de
+vuelta cronometrada, umbral, desbloqueo de pistas y pantalla End ya no aplican.
+Hay que regenerarlo con `/backlog` desde el nuevo GDD.
+
+**Impacto en el codigo existente.** Lo que ya esta hecho sigue sirviendo: coche,
+jugador, GameManager, camara, pista de prueba (sera la primera calle de la
+ciudad). Lo que sobra de la pista de prueba (muros, area de meta) se reutiliza
+o se elimina cuando se construya la ciudad.
+
+**Referencia del GDD.** El nuevo diseño vive en `docs/GDD.md`. El diseño
+anterior se archivo en `docs/GDD-arcade.html`.
+
+### D-014 — El GDD pasa de HTML a Markdown
+
+**Decision.** El GDD ahora es `docs/GDD.md` (Markdown). El antiguo
+`GDD-arcade.html` se conserva archivado.
+
+**Por que.** Markdown es legible por agentes sin procesar, los diffs en git son
+utiles (se ve que cambio del diseño), y se puede convertir a HTML cuando se
+quiera una version visual. El HTML anterior era pesado de mantener a mano.
+
 ---
 
 ## Trampas tecnicas (Godot 4.7)
@@ -536,6 +588,10 @@ el Input Map (ya hecho como parte del bootstrap).
 
 ## Preguntas abiertas del GDD
 
+> **OBSOLETO.** Esta lista correspondia al diseño arcade. El GDD actual
+> (`docs/GDD.md`) tiene 9 decisiones nuevas en su seccion "Informacion
+> requerida". Se conservan aqui por historial; no usarlas.
+
 El GDD deja 8 decisiones explicitamente "por definir". **No se inventan ni se
 asumen: se preguntan.** Ver la seccion "Informacion requerida" de `docs/GDD.html`.
 
@@ -556,4 +612,23 @@ asumen: se preguntan.** Ver la seccion "Informacion requerida" de `docs/GDD.html
 
 **Las mas restrictivas** son la 1 y la 3 (definen que es "terminar la vuelta"),
 y la 6 (dimensiona todo lo demas).
+
+---
+
+## Preguntas abiertas del nuevo GDD (delivery)
+
+Vigentes. Ver `docs/GDD.md` → seccion "Informacion requerida".
+
+1. **Loop de pedidos**: ¿se acepta en la tienda o es automatico? ¿Se puede
+   llevar mas de un pedido a la vez?
+2. **Punto de entrega**: ¿el cliente es un edificio concreto o un punto en la
+   calle? ¿Como se marca?
+3. **Formula de pago**: ¿valor base + bono por distancia? ¿Bonus por rapidez?
+4. **Lista de skills**: cuantas, que hacen, cuanto cuestan.
+5. **Construccion de la ciudad**: a mano, procedural, por barrios.
+6. **Escala**: cuantas tiendas y clientes en el MVP.
+7. **Persistencia**: ¿el dinero y las skills se guardan entre sesiones?
+8. **Tension trepidante vs. cozy**: ¿hay limite de tiempo por pedido?
+9. **Perks de ciudad**: que significa un perk de ciudad en la practica.
+
 
