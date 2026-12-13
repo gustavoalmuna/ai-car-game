@@ -40,8 +40,10 @@ func _build_car(b: Node) -> void:
 	if model != null:
 		model.name = "Model"
 		model.scale = Vector3.ONE * b.MODEL_SCALE
-		# El modelo apunta a +Z; en Godot el frente es -Z.
-		model.rotation.y = PI
+		# D-027: verificado empiricamente que un engine_force positivo empuja
+		# el VehicleBody3D hacia su +Z local (no hacia -Z como en otros nodos
+		# de Godot). El modelo ya apunta a +Z, asi que NO se gira: el morro
+		# queda mirando hacia donde el coche realmente avanza.
 		model.position = Vector3(0.0, -0.35, 0.0)
 		car.add_child(model)
 
@@ -61,11 +63,14 @@ func _build_car(b: Node) -> void:
 
 
 func _add_wheels(car: VehicleBody3D) -> void:
+	# D-027: el frente del coche es +Z (ahi empuja el motor). Las ruedas de
+	# direccion van en +Z y las de traccion en -Z. Los signos de X salen de
+	# las posiciones de las ruedas del modelo (su origen no esta centrado).
 	var positions := {
-		"FrontLeft": Vector3(-0.83, 0.035, -1.23),
-		"FrontRight": Vector3(0.62, 0.035, -1.23),
-		"RearLeft": Vector3(-0.83, 0.035, 1.26),
-		"RearRight": Vector3(0.62, 0.035, 1.26),
+		"FrontLeft": Vector3(0.83, 0.035, 1.23),
+		"FrontRight": Vector3(-0.62, 0.035, 1.23),
+		"RearLeft": Vector3(0.83, 0.035, -1.26),
+		"RearRight": Vector3(-0.62, 0.035, -1.26),
 	}
 
 	for wheel_name in ["FrontLeft", "FrontRight", "RearLeft", "RearRight"]:

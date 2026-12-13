@@ -22,17 +22,20 @@ const ACTIONS := {
 	"brake": [KEY_DOWN, KEY_S],
 	"steer_left": [KEY_LEFT, KEY_A],
 	"steer_right": [KEY_RIGHT, KEY_D],
-	# Solo Espacio: Shift pasa a ser "correr" del personaje.
-	"drift": [KEY_SPACE],
+	# D-028: el freno de mano (Espacio) y el drift (Shift) son acciones
+	# distintas. El freno de mano frena fuerte a cualquier velocidad; el drift
+	# derrapa conservando velocidad, estilo arcade (Blur).
+	"handbrake": [KEY_SPACE],
+	"drift": [KEY_SHIFT],
 	"interact": [KEY_E, KEY_F],
 	"walk_forward": [KEY_W, KEY_UP],
 	"walk_backward": [KEY_S, KEY_DOWN],
 	"walk_left": [KEY_A, KEY_LEFT],
 	"walk_right": [KEY_D, KEY_RIGHT],
-	# Correr (a pie).
+	# Correr (a pie). Comparte tecla con el drift del coche, pero nunca se
+	# leen a la vez: el coche solo conduce, el personaje solo camina.
 	"run": [KEY_SHIFT],
-	# Saltar (a pie). Coincide con el freno de mano del coche, pero nunca
-	# se leen a la vez: el coche solo conduce, el personaje solo camina.
+	# Saltar (a pie). Comparte tecla con el freno de mano del coche.
 	"jump": [KEY_SPACE],
 }
 

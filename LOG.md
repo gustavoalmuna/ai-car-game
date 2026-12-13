@@ -538,6 +538,90 @@ salto 7 m/s (0.88 m de altura con gravedad 30).
 fichero: si el proceso se mata, los ultimos prints se pierden. Los "cuelgues"
 del suite eran eso mas un timeout corto; el suite completo tarda ~8 s.
 
+**SUPERADO por D-027 y D-029**: esta calibracion se hizo con el coche
+conduciendo "de espaldas" (el signo de la velocidad estaba invertido) y con
+valores de `brake` medidos contra muros de la pista. Los numeros de esta tabla
+no son validos; ver D-029.
+
+### D-027 — El frente del coche es +Z (el coche conducia de espaldas)
+
+**Sintoma.** El usuario reporto que al soltar el acelerador el coche "frenaba
+en seco como si chocara con algo solido" y que la marcha atras iba muy lenta,
+"como si el freno de mano estuviera apretado".
+
+**Causa raiz.** Verificado empiricamente con Jolt: un `engine_force` positivo
+empuja el `VehicleBody3D` hacia su **+Z local** (no hacia -Z, a diferencia de
+otros nodos de Godot). Pero la malla `mini.glb` estaba girada 180°
+(`model.rotation.y = PI`) para apuntar el morro a -Z, y `car.gd` media la
+velocidad contra `-basis.z`. Resultado: el coche avanzaba con el morro hacia
+atras y `forward_speed` salia **negativo** cuando se avanzaba. Con eso:
+
+- Al pisar S con el coche en marcha, `forward_speed <= 0.5` se cumplia y el
+  motor aplicaba **marcha atras mientras se avanzaba** → freno seco.
+- El limitador de velocidad maxima nunca actuaba.
+- El giro con A/D quedaba coherente con el morro (el conductor miraba -Z),
+  por eso "giraba bien" a pesar de ir al reves.
+
+**Arreglo.**
+- `build_car.gd`: sin rotacion en el modelo (el morro apunta a +Z) y ruedas
+  intercambiadas: direccion en +Z, traccion en -Z (signos de X y Z invertidos).
+- `car.gd`: `forward_speed = linear_velocity.dot(+basis.z)` y el giro
+  invertido (`steer_left - steer_right`): con el frente en +Z, girar a la
+  derecha del conductor exige steering negativo.
+- `game_manager.gd`: la salida del coche usa `-basis.z` como "hacia atras"
+  (a la altura de la puerta) y `+basis.x` como izquierda del conductor.
+- Test nuevo: `test_car_advances_toward_its_nose` y
+  `test_car_turns_right_with_d`.
+
+### D-028 — Freno de mano (Espacio) y drift (Shift) son acciones distintas
+
+**Pedido del usuario:** Espacio es "el frenado" y Shift "hace drifts como en
+Blur". Antes las dos cosas eran la misma accion (`drift` en Espacio) y solo
+actuaba por encima de 5 m/s.
+
+- `handbrake` (Espacio): frena fuerte las traseras a **cualquier velocidad**,
+  incluso parado. `handbrake_force = 75` (~8.6 m/s², escala de D-029).
+- `drift` (Shift): derrapa conservando velocidad, estilo arcade. Perdida de
+  agarre trasero (`drift_rear_grip = 1.2`) + freno suave
+  (`drift_brake_force = 8`, solo cuenta si se suelta el acelerador: con el
+  acelerador pisado el motor manda). Verificado: giro de ~47° en 0.75 s
+  manteniendo la velocidad.
+- Comparten tecla con el personaje (run = Shift, jump = Espacio) sin conflicto:
+  nunca se leen a la vez.
+- La velocidad de retroceso queda en la mitad de la maxima hacia delante
+  (`max_reverse_speed = 12.5`) y empuja con la misma fuerza del motor
+  (`reverse_force = 4000`), con limitador propio
+  (`reverse_limiter_brake = 6`) para que la inercia de las ruedas no se pase
+  del tope.
+
+**OJO:** `MainGame.tscn` tenia overrides del inspector sobre la instancia del
+coche (`max_reverse_speed = 15.0`, `brake_force = 500.0`,
+`handbrake_force = 500.0`) afines al modelo roto anterior; se quitaron para
+que manden los defaults calibrados de `car.gd`.
+
+### D-029 — El brake de las ruedas NO es una fuerza: es un tope de impulso
+
+**Hallazgo.** En el modelo de vehiculo de Jolt, `VehicleWheel3D.brake` actua
+como **tope de impulso por paso de fisica** (N·s), no como fuerza en Newtons.
+El `engine_force` SI es una fuerza. Medido empiricamente (barrido con el coche
+en pista libre, 60 fps, masa 1000):
+
+| Uso | Valor | Efecto medido |
+|---|---|---|
+| Freno normal (4 ruedas) | 33 | ~8 m/s² |
+| Freno motor (soltar W) | 3 | ~1.4 m/s² total (las ruedas ya frenan ~0.65 solas) |
+| Freno de mano (2 traseras) | 75 | ~8.6 m/s² |
+| Limitador marcha atras | 6 | ~1.6 m/s² de correccion al tope |
+
+Regla practica: deceleracion ≈ 0.24 × `brake` con 4 ruedas, ≈ 0.11 × `brake`
+con 2. Con 120 el coche se paraba casi instantaneo (el "frenazo en seco" que
+reporto el usuario); con 0 rueda natural a ~0.65 m/s².
+
+**Ademas:** con el motor activo (`engine_force != 0`) el freno de rueda se
+ignora: el motor manda. Por eso el drift con el acelerador pisado no frena, y
+por eso las mediciones de freno deben hacerse con el acelerador suelto.
+
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

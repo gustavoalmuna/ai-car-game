@@ -46,71 +46,71 @@ bottom_radius = 0.31
 height = 0.22
 radial_segments = 16
 
-[node name="Car" type="VehicleBody3D" unique_id=1060988751]
+[node name="Car" type="VehicleBody3D" unique_id=1483201849]
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, -0.1, 0)
 contact_monitor = true
 max_contacts_reported = 8
 script = ExtResource("1_76dk7")
 
-[node name="BodyCollision" type="CollisionShape3D" parent="." unique_id=1909652091]
+[node name="BodyCollision" type="CollisionShape3D" parent="." unique_id=1978332835]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
 shape = SubResource("BoxShape3D_dhq0x")
 
 [node name="Model" type="Node3D" parent="." unique_id=1145918866 instance=ExtResource("2_2gad2")]
-transform = Transform3D(-0.1, 0, -8.742278e-09, 0, 0.1, 0, 8.742278e-09, 0, -0.1, 0, -0.35, 0)
+transform = Transform3D(0.1, 0, 0, 0, 0.1, 0, 0, 0, 0.1, 0, -0.35, 0)
 
-[node name="FrontLeft" type="VehicleWheel3D" parent="." unique_id=792277345]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.83, 0.035, -1.23)
+[node name="FrontLeft" type="VehicleWheel3D" parent="." unique_id=1986489374]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83, 0.035, 1.23)
 use_as_steering = true
 wheel_radius = 0.31
 suspension_stiffness = 50.0
 suspension_max_force = 8000.0
 damping_relaxation = 0.83
 
-[node name="WheelMesh" type="MeshInstance3D" parent="FrontLeft" unique_id=1407972508]
+[node name="WheelMesh" type="MeshInstance3D" parent="FrontLeft" unique_id=1102637424]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.15, 0)
 material_override = SubResource("StandardMaterial3D_repum")
 mesh = SubResource("CylinderMesh_mlr4k")
 
-[node name="FrontRight" type="VehicleWheel3D" parent="." unique_id=1134652896]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.035, -1.23)
+[node name="FrontRight" type="VehicleWheel3D" parent="." unique_id=1291400148]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.035, 1.23)
 use_as_steering = true
 wheel_radius = 0.31
 suspension_stiffness = 50.0
 suspension_max_force = 8000.0
 damping_relaxation = 0.83
 
-[node name="WheelMesh" type="MeshInstance3D" parent="FrontRight" unique_id=451614930]
+[node name="WheelMesh" type="MeshInstance3D" parent="FrontRight" unique_id=998449525]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.15, 0)
 material_override = SubResource("StandardMaterial3D_qqti3")
 mesh = SubResource("CylinderMesh_wtwrn")
 
-[node name="RearLeft" type="VehicleWheel3D" parent="." unique_id=895468480 groups=["rear"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.83, 0.035, 1.26)
+[node name="RearLeft" type="VehicleWheel3D" parent="." unique_id=430194355 groups=["rear"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.83, 0.035, -1.26)
 use_as_traction = true
 wheel_radius = 0.31
 suspension_stiffness = 50.0
 suspension_max_force = 8000.0
 damping_relaxation = 0.83
 
-[node name="WheelMesh" type="MeshInstance3D" parent="RearLeft" unique_id=1102529816]
+[node name="WheelMesh" type="MeshInstance3D" parent="RearLeft" unique_id=2079854039]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.15, 0)
 material_override = SubResource("StandardMaterial3D_dif12")
 mesh = SubResource("CylinderMesh_o7fa7")
 
-[node name="RearRight" type="VehicleWheel3D" parent="." unique_id=1613603376 groups=["rear"]]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.62, 0.035, 1.26)
+[node name="RearRight" type="VehicleWheel3D" parent="." unique_id=199258915 groups=["rear"]]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.62, 0.035, -1.26)
 use_as_traction = true
 wheel_radius = 0.31
 suspension_stiffness = 50.0
 suspension_max_force = 8000.0
 damping_relaxation = 0.83
 
-[node name="WheelMesh" type="MeshInstance3D" parent="RearRight" unique_id=1896101546]
+[node name="WheelMesh" type="MeshInstance3D" parent="RearRight" unique_id=619614576]
 transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, -0.15, 0)
 material_override = SubResource("StandardMaterial3D_m7oq5")
 mesh = SubResource("CylinderMesh_aehnn")
 
-[node name="DriverSeat" type="Marker3D" parent="." unique_id=1567158760]
+[node name="DriverSeat" type="Marker3D" parent="." unique_id=1073365061]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)

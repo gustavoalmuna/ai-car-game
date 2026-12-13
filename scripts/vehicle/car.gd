@@ -5,32 +5,46 @@
 ##   - W / flecha arriba: acelera de forma progresiva.
 ##   - S / flecha abajo: frena en movimiento, marcha atras en parado.
 ##   - A / D o flechas: giran el vehiculo.
-##   - Espacio: freno de mano (drift).
+##   - Espacio: freno de mano (frena fuerte a cualquier velocidad).
+##   - Shift: drift (derrapa conservando velocidad, estilo arcade).
 ##
 ## El coche SOLO responde a los controles cuando alguien lo conduce
 ## (GameManager.is_driving() y el vehiculo es el suyo). Si no, queda aparcado.
 ##
-## Fisica: VehicleBody3D + VehicleWheel3D (Jolt). El drift usa el freno de mano
-## sobre las ruedas traseras, que es lo que permite tomar curvas cerradas
-## conservando impulso.
+## Fisica: VehicleBody3D + VehicleWheel3D (Jolt). D-027: verificado
+## empiricamente que un engine_force positivo empuja el cuerpo hacia su +Z
+## local (no hacia -Z como en otros nodos de Godot). El frente del coche ES
+## +Z: la malla apunta a +Z y forward_speed se mide contra basis.z.
 
 @export_group("Engine")
 ## Masa del vehiculo (kg). De este valor dependen las fuerzas de motor y freno.
 @export var vehicle_mass := 1000.0
-## Potencia del motor, en Newtons. Calibrado empiricamente: 4000 acelera a
-## ~4 m/s^2 con masa 1000. La doc de Godot sugiere 25-50 para masa 1000, pero
-## esa escala no se corresponde con el comportamiento real.
+## Potencia del motor, en Newtons (esa SI es una fuerza real). Con la
+## disposicion corregida de ruedas (D-027), 4000 acelera a ~7.4 m/s^2 con masa
+## 1000. La doc de Godot sugiere 25-50 para masa 1000, pero esa escala no se
+## corresponde con el comportamiento real.
 @export var engine_power := 4000.0
 ## Velocidad maxima hacia delante (m/s).
 @export var max_speed := 25.0
-## Velocidad maxima en marcha atras (m/s).
-@export var max_reverse_speed := 8.0
-## Fuerza de frenado, en Newtons. 5000 frena a ~8 m/s^2 con masa 1000.
-@export var brake_force := 5000.0
-## Fuerza de marcha atras, en Newtons.
-@export var reverse_force := 2000.0
-## Freno de motor automatico al soltar el acelerador.
-@export var engine_brake_amount := 800.0
+## Velocidad maxima en marcha atras (m/s): la mitad de la maxima hacia delante.
+@export var max_reverse_speed := 12.5
+## Fuerza de frenado. OJO: en el modelo de vehiculo de Jolt el brake de cada
+## rueda actua como tope de impulso por paso de fisica, no como fuerza. Medido
+## empiricamente (D-029): con las 4 ruedas frenando, deceleracion ~ 0.24 *
+## brake_force (m/s^2). 33 frena a ~8 m/s^2.
+@export var brake_force := 33.0
+## Fuerza de marcha atras, en Newtons. La misma del motor: la marcha atras
+## acelera con la misma contundencia, solo su tope de velocidad es menor.
+@export var reverse_force := 4000.0
+## Freno del limitador de marcha atras (mismo tope de impulso que brake_force).
+## Al llegar al tope con S pisada, frena en vez de dejar que la inercia de las
+## ruedas siga empujando mas alla del limite.
+@export var reverse_limiter_brake := 6.0
+## Freno de motor al soltar el acelerador (mismo tope de impulso). Muy bajo a
+## proposito: las propias ruedas ya frenan a ~0.65 m/s^2 al rodar libres, asi
+## que el coche pierde velocidad poco a poco (~1.4 m/s^2 en total), como un
+## vehiculo normal. Con 120 se paraba en seco, como si golpeara algo solido.
+@export var engine_brake_amount := 3.0
 
 @export_group("Steering")
 ## Angulo maximo de direccion a baja velocidad (radianes).
@@ -41,11 +55,17 @@
 @export var steer_speed_falloff := 14.0
 
 @export_group("Drift")
-## Velocidad minima para poder derrapar (m/s).
+## Velocidad minima para considerar que el coche derrapa (m/s).
 @export var drift_min_speed := 5.0
-## Fuerza del freno electronico sobre las ruedas traseras.
-@export var handbrake_force := 150.0
-## Agarre de las ruedas traseras durante el drift (menor = derrapa mas).
+## Freno suave sobre las ruedas traseras durante el drift (tope de impulso).
+## Solo actua si se suelta el acelerador a mitad de derrape: con el acelerador
+## pisado el motor manda y el drift vive de la perdida de agarre.
+@export var drift_brake_force := 8.0
+## Freno de mano (Espacio) sobre las ruedas traseras, a cualquier velocidad
+## incluso parado. Escala de impulso: 75 frena a ~8.6 m/s^2 con solo las
+## traseras (medido en D-029).
+@export var handbrake_force := 75.0
+## Agarre de las ruedas traseras mientras se derrapa (menor = derrapa mas).
 @export var drift_rear_grip := 1.2
 ## Agarre normal de las ruedas.
 @export var normal_rear_grip := 10.5
@@ -57,6 +77,7 @@
 @export var impact_threshold := 6.0
 
 var _drifting := false
+var _handbraking := false
 
 
 func _ready() -> void:
@@ -86,14 +107,19 @@ func _physics_process(_delta: float) -> void:
 	var braking := 0.0
 	var steering_input := 0.0
 	var handbrake := false
+	var drift := false
 	if driven:
 		throttle = Input.get_action_strength(&"accelerate")
 		braking = Input.get_action_strength(&"brake")
-		steering_input = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
-		handbrake = Input.is_action_pressed(&"drift")
+		# El frente del coche es +Z (D-027): girar hacia su derecha con D
+		# exige un steering negativo, el opuesto a un frente en -Z.
+		steering_input = Input.get_action_strength(&"steer_left") - Input.get_action_strength(&"steer_right")
+		handbrake = Input.is_action_pressed(&"handbrake")
+		drift = Input.is_action_pressed(&"drift")
 
-	var forward_speed := linear_velocity.dot(-global_transform.basis.z)
-	_drifting = handbrake and absf(forward_speed) >= drift_min_speed
+	var forward_speed := linear_velocity.dot(global_transform.basis.z)
+	_drifting = drift and absf(forward_speed) >= drift_min_speed
+	_handbraking = handbrake
 
 	# Motor. SOLO por el cuerpo: ver _ready().
 	# Con limitador de velocidad: al llegar al maximo, deja de empujar.
@@ -101,7 +127,7 @@ func _physics_process(_delta: float) -> void:
 	if throttle > 0.0 and forward_speed < max_speed:
 		engine_force = engine_power * throttle
 	elif braking > 0.0 and forward_speed <= 0.5 and forward_speed > -max_reverse_speed:
-		# Marcha atras: S invierte la marcha cuando el coche esta parado.
+		# Marcha atras: S invierte la marcha cuando el coche esta (casi) parado.
 		engine_force = -reverse_force * braking
 
 	# Direccion, en radianes. Se reduce con la velocidad: a alta velocidad un
@@ -110,18 +136,34 @@ func _physics_process(_delta: float) -> void:
 	steering = clampf(steering_input, -1.0, 1.0) * lerpf(
 		max_steer_angle, steer_angle_at_max_speed, falloff)
 
-	# Frenos por rueda: frenado, freno motor al soltar el acelerador, y freno
-	# de mano sobre las ruedas traseras.
+	# Frenos por rueda: frenado, freno motor al soltar el acelerador, freno de
+	# mano (Espacio) y drift (Shift), estos dos ultimos sobre las traseras.
 	for wheel in _wheels():
 		var wheel_brake := 0.0
 		if braking > 0.0 and forward_speed > 0.5:
+			# Freno normal: el coche avanza y se pisa el freno.
 			wheel_brake = brake_force * braking
+		elif braking > 0.0 and forward_speed <= -max_reverse_speed:
+			# Limitador de marcha atras: con S pisada y al tope, frena en vez
+			# de dejar que la inercia de las ruedas siga empujando.
+			wheel_brake = reverse_limiter_brake
 		elif throttle <= 0.0 and braking <= 0.0:
+			# Freno de motor: el coche sigue rodando y pierde velocidad poco a
+			# poco, como un vehiculo normal.
 			wheel_brake = engine_brake_amount
-		if wheel.is_in_group(&"rear") and _drifting:
-			wheel_brake = handbrake_force
+		if wheel.is_in_group(&"rear"):
+			if _handbraking:
+				# Freno de mano: frena en seco a cualquier velocidad.
+				wheel_brake = handbrake_force
+			elif _drifting:
+				# Drift: freno suave; lo que hace derrapar es la perdida de
+				# agarre, no el freno.
+				wheel_brake = drift_brake_force
 		wheel.brake = wheel_brake
-		wheel.wheel_friction_slip = drift_rear_grip if (wheel.is_in_group(&"rear") and _drifting) else normal_rear_grip
+		var rear_slipping: bool = wheel.is_in_group(&"rear") \
+				and (_handbraking or _drifting) \
+				and absf(forward_speed) >= drift_min_speed
+		wheel.wheel_friction_slip = drift_rear_grip if rear_slipping else normal_rear_grip
 
 	# La posicion global del vehiculo se publica en GameManager.
 	var manager := get_node_or_null(^"/root/GameManager")
@@ -151,7 +193,8 @@ func _is_driven() -> bool:
 
 ## Consultas para HUD, camara y tests.
 func get_forward_speed() -> float:
-	return linear_velocity.dot(-global_transform.basis.z)
+	# El frente del coche es +Z (D-027): positivo = avanzando.
+	return linear_velocity.dot(global_transform.basis.z)
 
 
 func get_speed_kmh() -> float:

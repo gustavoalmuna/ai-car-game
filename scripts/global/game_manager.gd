@@ -243,12 +243,12 @@ func _nearest_vehicle() -> Node3D:
 
 ## Posicion a un lado del vehiculo, en el lado del conductor (izquierda).
 ##
-## "Izquierda" se calcula con la base del vehiculo: la izquierda es el eje X
-## local positivo. Se desplaza tambien hacia atras para quedar a la altura de
-## la puerta del conductor, lejos del chasis.
+## D-027: el frente del coche es +Z, asi que quien conduce mira hacia +Z. Su
+## izquierda es el eje X local positivo y "hacia atras" es -Z (a la altura de
+## la puerta del conductor, lejos del chasis).
 func _driver_side_position(target: Node3D) -> Vector3:
 	var left := target.global_transform.basis.x.normalized()
-	var back := target.global_transform.basis.z.normalized()
+	var back := -target.global_transform.basis.z.normalized()
 	return target.global_position + left * exit_side_offset + back * 0.6
 
 

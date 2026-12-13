@@ -5,6 +5,7 @@ extends "res://tests/base_case.gd"
 
 const INPUT_ACTIONS: Array[StringName] = [
 	&"accelerate", &"brake", &"steer_left", &"steer_right", &"drift",
+	&"handbrake",
 	&"walk_forward", &"walk_backward", &"walk_left", &"walk_right",
 	&"run", &"jump",
 ]
@@ -55,6 +56,169 @@ func test_car_ignores_the_controls_when_nobody_is_driving() -> bool:
 
 	var moved := (car.global_position - start).length()
 	assert_lt(moved, 0.5, "el coche no responde si nadie conduce")
+	await release_scene(scene)
+	return true
+
+
+## --------------------------------------------- Conduccion (D-027 a D-029)
+
+func _enter_car(scene: Node) -> VehicleBody3D:
+	var manager := _get_manager()
+	var player: Node3D = scene.get_node(^"Player")
+	var car: VehicleBody3D = scene.get_node(^"Car")
+	manager.call(&"register_player", player)
+	manager.call(&"enter_vehicle", car)
+	await Engine.get_main_loop().physics_frame
+	return car
+
+
+func _place_car(car: VehicleBody3D, position: Vector3, yaw: float) -> void:
+	car.global_position = position
+	car.global_rotation = Vector3(0.0, yaw, 0.0)
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	await Engine.get_main_loop().physics_frame
+
+
+func test_car_advances_toward_its_nose() -> bool:
+	# D-027: el frente del coche es +Z. Con rotacion 0, W debe desplazarlo
+	# hacia +Z (hacia donde mira el morro), no hacia -Z.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(0.0, 0.4, 0.0), 0.0)
+
+	var start := car.global_position
+	Input.action_press(&"accelerate")
+	for i in 45:
+		await Engine.get_main_loop().physics_frame
+	_release_all()
+
+	var delta := car.global_position - start
+	assert_gt(delta.z, 1.0, "el coche avanza hacia su morro (+Z con rotacion 0)")
+	await release_scene(scene)
+	return true
+
+
+func test_car_turns_right_with_d() -> bool:
+	# Con el frente en +Z, D gira hacia la derecha del conductor: el yaw baja.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(0.0, 0.4, 0.0), 0.0)
+	var yaw0 := car.rotation.y
+
+	Input.action_press(&"accelerate")
+	Input.action_press(&"steer_right")
+	for i in 45:
+		await Engine.get_main_loop().physics_frame
+	_release_all()
+
+	assert_lt(car.rotation.y - yaw0, -0.2, "D gira a la derecha del conductor")
+	await release_scene(scene)
+	return true
+
+
+func test_car_coasts_gently_when_throttle_is_released() -> bool:
+	# Al soltar W el coche rueda y pierde velocidad poco a poco (D-029),
+	# como un vehiculo normal: menos de 2.5 m/s^2, no un frenazo en seco.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+
+	Input.action_press(&"accelerate")
+	for i in 75:
+		await Engine.get_main_loop().physics_frame
+	Input.action_release(&"accelerate")
+	var speed0: float = car.call("get_forward_speed")
+	for i in 30:
+		await Engine.get_main_loop().physics_frame
+	var speed1: float = car.call("get_forward_speed")
+	var decel: float = (speed0 - speed1) / 0.5
+
+	assert_gt(speed0, 5.0, "habia velocidad antes de soltar el acelerador")
+	assert_lt(decel, 2.5, "soltar el acelerador frena poco a poco")
+	await release_scene(scene)
+	return true
+
+
+func test_reverse_is_half_the_forward_speed() -> bool:
+	# D-028: la marcha atras acelera con contundencia y su tope es la mitad
+	# del tope hacia delante.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	assert_eq(car.get("max_reverse_speed"), car.get("max_speed") / 2.0,
+			"el tope de marcha atras es la mitad del de avance")
+	await _place_car(car, Vector3(0.0, 0.4, 8.0), 0.0)
+
+	Input.action_press(&"brake")
+	for i in 120:
+		await Engine.get_main_loop().physics_frame
+	_release_all()
+
+	var reverse_speed: float = -car.call("get_forward_speed")
+	assert_gt(reverse_speed, 9.0, "la marcha atras alcanza buena velocidad")
+	assert_lt(reverse_speed, car.get("max_reverse_speed") + 3.0,
+			"la marcha atras no supera mucho su tope")
+	await release_scene(scene)
+	return true
+
+
+func test_handbrake_stops_car_at_any_speed() -> bool:
+	# D-028: el freno de mano (Espacio) frena fuerte a CUALQUIER velocidad,
+	# no solo por encima de 5 m/s como hacia antes.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+
+	Input.action_press(&"accelerate")
+	for i in 75:
+		await Engine.get_main_loop().physics_frame
+	Input.action_release(&"accelerate")
+	var speed0: float = car.call("get_forward_speed")
+	Input.action_press(&"handbrake")
+	for i in 60:
+		await Engine.get_main_loop().physics_frame
+	_release_all()
+	var speed1: float = car.call("get_forward_speed")
+
+	assert_gt(speed0, 5.0, "habia velocidad antes del freno de mano")
+	assert_lt(speed1, 2.0, "el freno de mano frena en seco a cualquier velocidad")
+	await release_scene(scene)
+	return true
+
+
+func test_drift_slides_while_keeping_speed() -> bool:
+	# D-028: el drift (Shift) derrapa conservando velocidad, estilo arcade.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+
+	Input.action_press(&"accelerate")
+	for i in 75:
+		await Engine.get_main_loop().physics_frame
+	var speed0: float = car.call("get_forward_speed")
+	var yaw0: float = car.rotation.y
+	Input.action_press(&"accelerate")
+	Input.action_press(&"steer_left")
+	Input.action_press(&"drift")
+	for i in 45:
+		await Engine.get_main_loop().physics_frame
+	_release_all()
+
+	assert_true(car.call("is_drifting"), "con Shift pisado el coche derrapa")
+	assert_gt(absf(car.rotation.y - yaw0), 0.5, "el drift gira el coche de forma marcada")
+	assert_gt(car.call("get_forward_speed"), speed0 * 0.7, "el drift conserva la velocidad")
 	await release_scene(scene)
 	return true
 
@@ -140,6 +304,14 @@ func test_player_jumps_with_space() -> bool:
 	await Engine.get_main_loop().process_frame
 
 	var player: Node3D = scene.get_node(^"Player")
+	# El personaje aparece en el aire y cae hasta el suelo. Hay que esperar a
+	# que toque suelo antes de saltar: si no, is_on_floor() es falso, el salto
+	# se ignora y el test falla o pasa segun el timing de carga (flake).
+	for i in 30:
+		if player.is_on_floor():
+			break
+		await Engine.get_main_loop().physics_frame
+
 	var start_y := player.global_position.y
 	print("  [JUMP] start_y=", start_y, " on_floor=", player.is_on_floor(),
 		" control_enabled=", player.get("_control_enabled"), " driving=", player.call("is_driving"))
