@@ -650,6 +650,30 @@ nuevo por producto vectorial (`forward.cross(UP)`), suite 30/30.
 real del juego y mirarlas: las derivadas de signo con las bases de Godot
 (frente en ±Z, orden de filas/columnas en .tscn) se equivocan una y otra vez.
 
+### D-031 — El freno de mano para DE GOLPE (y manda sobre el motor)
+
+**Pedido.** "Cuando se presione espacio, debe frenar como de golpe": el
+usuario percibia unos ~4 s de frenada.
+
+**Causas.**
+1. El freno de mano bajaba el agarre de las traseras a 1.2: derrapaba, y
+   derrapando el frenado se estiraba.
+2. Con el acelerador pisado, el `engine_force` activo hacia que Jolt ignorara
+   el freno de rueda (D-029): Espacio no frenaba NADA mientras se aceleraba.
+
+**Arreglo.**
+- Espacio frena las CUATRO ruedas con `handbrake_force`, sin tocar el agarre
+  (el derrape es exclusivo del drift con Shift) y con precedencia sobre
+  cualquier otro freno.
+- Los frenos ganan al motor: con el freno de mano, o frenando en marcha (S con
+  velocidad), `engine_force` se corta. Asi W + Espacio para de golpe.
+- Calibracion con la escala de D-029 (4 ruedas): 100 ≈ 22 m/s^2. Medido:
+  desde ~9.3 m/s para en 0.42 s; desde 18.6 m/s en ~1.07 s; recto
+  (dyaw < 0.03 rad).
+
+**Feel.** El knob para ajustar la sensacion es `handbrake_force` en el
+inspector: 70 ≈ frenada firme (0.55 s), 100 ≈ de golpe (0.42 s).
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

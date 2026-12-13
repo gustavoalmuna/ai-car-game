@@ -5,7 +5,7 @@
 ##   - W / flecha arriba: acelera de forma progresiva.
 ##   - S / flecha abajo: frena en movimiento, marcha atras en parado.
 ##   - A / D o flechas: giran el vehiculo.
-##   - Espacio: freno de mano (frena fuerte a cualquier velocidad).
+##   - Espacio: freno de mano (frenada de golpe, a cualquier velocidad).
 ##   - Shift: drift (derrapa conservando velocidad, estilo arcade).
 ##
 ## El coche SOLO responde a los controles cuando alguien lo conduce
@@ -61,10 +61,11 @@
 ## Solo actua si se suelta el acelerador a mitad de derrape: con el acelerador
 ## pisado el motor manda y el drift vive de la perdida de agarre.
 @export var drift_brake_force := 8.0
-## Freno de mano (Espacio) sobre las ruedas traseras, a cualquier velocidad
-## incluso parado. Escala de impulso: 75 frena a ~8.6 m/s^2 con solo las
-## traseras (medido en D-029).
-@export var handbrake_force := 75.0
+## Freno de mano (Espacio) sobre las CUATRO ruedas: frenada de emergencia, de
+## golpe, a cualquier velocidad incluso parado (D-031). Escala de impulso
+## (D-029): ~0.24 * valor = deceleracion en m/s^2 con las 4 ruedas frenando.
+## 100 ≈ 22 m/s^2: para en ~0.4 s desde 33 km/h y en ~1.1 s a fondo.
+@export var handbrake_force := 100.0
 ## Agarre de las ruedas traseras mientras se derrapa (menor = derrapa mas).
 @export var drift_rear_grip := 1.2
 ## Agarre normal de las ruedas.
@@ -125,11 +126,15 @@ func _physics_process(_delta: float) -> void:
 	_handbraking = handbrake
 
 	# Motor. SOLO por el cuerpo: ver _ready().
-	# Con limitador de velocidad: al llegar al maximo, deja de empujar.
+	# D-031: los frenos ganan al motor. Con el freno de mano (Espacio) o
+	# frenando en marcha (S con velocidad), el motor deja de empujar: si
+	# engine_force queda activo, Jolt ignora el freno de rueda (D-029) y el
+	# coche seguiria acelerando con el freno pisado.
+	var engine_on := not (_handbraking or (braking > 0.0 and forward_speed > 0.5))
 	engine_force = 0.0
-	if throttle > 0.0 and forward_speed < max_speed:
+	if engine_on and throttle > 0.0 and forward_speed < max_speed:
 		engine_force = engine_power * throttle
-	elif braking > 0.0 and forward_speed <= 0.5 and forward_speed > -max_reverse_speed:
+	elif engine_on and braking > 0.0 and forward_speed <= 0.5 and forward_speed > -max_reverse_speed:
 		# Marcha atras: S invierte la marcha cuando el coche esta (casi) parado.
 		engine_force = -reverse_force * braking
 
@@ -139,11 +144,16 @@ func _physics_process(_delta: float) -> void:
 	steering = clampf(steering_input, -1.0, 1.0) * lerpf(
 		max_steer_angle, steer_angle_at_max_speed, falloff)
 
-	# Frenos por rueda: frenado, freno motor al soltar el acelerador, freno de
-	# mano (Espacio) y drift (Shift), estos dos ultimos sobre las traseras.
+	# Frenos por rueda. D-031: el freno de mano (Espacio) es una frenada de
+	# emergencia, DE GOLPE, en las cuatro ruedas y sin derrapar (el derrape es
+	# cosa del drift con Shift). Manda sobre cualquier otro freno.
 	for wheel in _wheels():
 		var wheel_brake := 0.0
-		if braking > 0.0 and forward_speed > 0.5:
+		if _handbraking:
+			# Freno de mano: para el coche de golpe a cualquier velocidad,
+			# incluso en marcha atras o parado.
+			wheel_brake = handbrake_force
+		elif braking > 0.0 and forward_speed > 0.5:
 			# Freno normal: el coche avanza y se pisa el freno.
 			wheel_brake = brake_force * braking
 		elif braking > 0.0 and forward_speed <= -max_reverse_speed:
@@ -154,17 +164,15 @@ func _physics_process(_delta: float) -> void:
 			# Freno de motor: el coche sigue rodando y pierde velocidad poco a
 			# poco, como un vehiculo normal.
 			wheel_brake = engine_brake_amount
-		if wheel.is_in_group(&"rear"):
-			if _handbraking:
-				# Freno de mano: frena en seco a cualquier velocidad.
-				wheel_brake = handbrake_force
-			elif _drifting:
-				# Drift: freno suave; lo que hace derrapar es la perdida de
-				# agarre, no el freno.
-				wheel_brake = drift_brake_force
+		elif _drifting and wheel.is_in_group(&"rear"):
+			# Drift: freno suave; lo que hace derrapar es la perdida de
+			# agarre, no el freno.
+			wheel_brake = drift_brake_force
 		wheel.brake = wheel_brake
+		# Solo el drift quita agarre a las traseras: el freno de mano frena
+		# recto y de golpe, sin derrapar.
 		var rear_slipping: bool = wheel.is_in_group(&"rear") \
-				and (_handbraking or _drifting) \
+				and _drifting \
 				and absf(forward_speed) >= drift_min_speed
 		wheel.wheel_friction_slip = drift_rear_grip if rear_slipping else normal_rear_grip
 

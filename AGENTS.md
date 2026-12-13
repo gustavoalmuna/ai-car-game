@@ -189,7 +189,7 @@ editor. Si editas una escena, edita el generador correspondiente.
 | `accelerate` | Flecha arriba / W | coche |
 | `brake` | Flecha abajo / S | coche (frena o marcha atras) |
 | `steer_left` / `steer_right` | Flechas izq/der / A-D | coche |
-| `handbrake` | Espacio | coche: freno de mano, frena a cualquier velocidad |
+| `handbrake` | Espacio | coche: freno de mano, para de golpe a cualquier velocidad |
 | `drift` | Shift | coche: derrapa conservando velocidad (D-028) |
 | `interact` | E / F | entrar o salir del vehiculo |
 | `walk_*` | WASD / flechas | jugador a pie |

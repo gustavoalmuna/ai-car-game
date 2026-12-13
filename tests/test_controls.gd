@@ -181,27 +181,52 @@ func test_reverse_is_half_the_forward_speed() -> bool:
 
 
 func test_handbrake_stops_car_at_any_speed() -> bool:
-	# D-028: el freno de mano (Espacio) frena fuerte a CUALQUIER velocidad,
-	# no solo por encima de 5 m/s como hacia antes.
+	# D-031: el freno de mano (Espacio) PARA DE GOLPE a cualquier velocidad:
+	# en medio segundo pierde mas de la mitad de la velocidad y en un segundo
+	# esta parado. Y funciona con el acelerador pisado: el freno manda sobre
+	# el motor.
 	var scene := build_main_scene()
 	await Engine.get_main_loop().process_frame
 
 	var car := await _enter_car(scene)
 	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+	for i in 20:
+		await Engine.get_main_loop().physics_frame
 
 	Input.action_press(&"accelerate")
 	for i in 75:
 		await Engine.get_main_loop().physics_frame
 	Input.action_release(&"accelerate")
 	var speed0: float = car.call("get_forward_speed")
+
 	Input.action_press(&"handbrake")
+	var speed_half := 0.0
 	for i in 60:
 		await Engine.get_main_loop().physics_frame
+		if i == 29:
+			speed_half = car.call("get_forward_speed")
 	_release_all()
-	var speed1: float = car.call("get_forward_speed")
+	var speed_end: float = car.call("get_forward_speed")
 
 	assert_gt(speed0, 5.0, "habia velocidad antes del freno de mano")
-	assert_lt(speed1, 2.0, "el freno de mano frena en seco a cualquier velocidad")
+	assert_lt(speed_half, speed0 * 0.4, "a medio segundo perdio mas del 60%: frenada de golpe")
+	assert_lt(speed_end, 1.0, "en un segundo esta practicamente parado")
+
+	# Con el acelerador PISADO tambien frena de golpe: el freno manda al motor.
+	Input.action_press(&"accelerate")
+	for i in 45:
+		await Engine.get_main_loop().physics_frame
+	var speed_running: float = car.call("get_forward_speed")
+	Input.action_press(&"handbrake")
+	var speed_half2 := 0.0
+	for i in 30:
+		await Engine.get_main_loop().physics_frame
+		if i == 29:
+			speed_half2 = car.call("get_forward_speed")
+	_release_all()
+
+	assert_gt(speed_running, 3.0, "el coche volvio a acelerar")
+	assert_lt(speed_half2, speed_running * 0.4, "con W pisado el freno de mano tambien frena de golpe")
 	await release_scene(scene)
 	return true
 
