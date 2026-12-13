@@ -622,6 +622,34 @@ ignora: el motor manda. Por eso el drift con el acelerador pisado no frena, y
 por eso las mediciones de freno deben hacerse con el acelerador suelto.
 
 
+### D-030 — El steering de las ruedas responde al reves de lo asumido en D-027
+
+**Sintoma.** El usuario reporto que tras D-027 el coche tenia "la izquierda y
+la derecha cambiadas".
+
+**Diagnostico.** La correccion de D-027 invirtio el signo del steering
+apoyandose en una medicion contaminada (ver T-017): el test esperaba solo
+1 frame tras el teletransporte y el transitorio de aterrizaje dio `dyaw`
+negativo con D. La medicion limpia (20 frames de asentamiento, velocidad hacia
+delante impresa en cada muestra, repetida en dos orientaciones) da un
+resultado invariante: con `steer_left - steer_right`, D produce
+`dyaw = +0.584 rad` en 1 s con el coche avanzando, es decir, giro hacia la
+IZQUIERDA del conductor. Capturas de la propia camara cenital del juego lo
+confirmaron visualmente (el morro curvaba hacia abajo en pantalla con el
+coche apuntando a la izquierda de pantalla).
+
+**Fix.** `steering_input = steer_right - steer_left` (D da steering positivo).
+Con el frente del coche en +Z, un steering positivo gira hacia la derecha del
+conductor.
+
+**Verificacion.** Yaw decreciente con D (−1.57 → −2.26), captura cenital con
+el morro curvando hacia −Z (la derecha del conductor mirando a −X), test
+nuevo por producto vectorial (`forward.cross(UP)`), suite 30/30.
+
+**Leccion.** En dudas de orientacion, sacar capturas renderizadas de la camara
+real del juego y mirarlas: las derivadas de signo con las bases de Godot
+(frente en ±Z, orden de filas/columnas en .tscn) se equivocan una y otra vez.
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.
@@ -771,6 +799,20 @@ anterior. Hace falta un frame mas.
 Tambien: un cuerpo rigido en movimiento cambia de posicion entre frames. Al
 comparar una posicion publicada con la actual, usar tolerancia (unos mm), no
 igualdad exacta.
+
+### T-017 — Teletransportar un cuerpo rigido y medir al frame siguiente da transitorios
+
+Al colocar un `VehicleBody3D` con `global_position`/`global_rotation` y leer su
+respuesta a la entrada 1 frame despues, el coche todavia esta cayendo y
+asentando la suspension: las ruedas aun no tienen contacto estable y la medida
+del giro dio el SIGNO CONTRARIO (asi se "confirmo" por error el giro invertido
+de D-027). Esperar ~20 frames de fisica tras el teletransporte antes de pulsar
+entrada.
+
+Para aserciones de direccion de giro, no comparar el signo del yaw: usar el
+producto vectorial `right = forward.cross(UP)` y comprobar que el cambio de
+heading tiene componente positiva sobre `right`. Es inmune a la orientacion
+inicial y a confusiones de signo.
 
 ---
 

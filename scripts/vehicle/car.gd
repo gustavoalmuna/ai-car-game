@@ -111,9 +111,12 @@ func _physics_process(_delta: float) -> void:
 	if driven:
 		throttle = Input.get_action_strength(&"accelerate")
 		braking = Input.get_action_strength(&"brake")
-		# El frente del coche es +Z (D-027): girar hacia su derecha con D
-		# exige un steering negativo, el opuesto a un frente en -Z.
-		steering_input = Input.get_action_strength(&"steer_left") - Input.get_action_strength(&"steer_right")
+		# D-030: verificado con capturas y con el usuario: con el frente en +Z,
+		# un steering NEGATIVO giraba el coche hacia su IZQUIERDA (el modelo de
+		# ruedas de Jolt responde al reves de lo que se asumio en D-027). Para
+		# que D gire hacia la derecha del conductor, D debe dar steering
+		# positivo.
+		steering_input = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
 		handbrake = Input.is_action_pressed(&"handbrake")
 		drift = Input.is_action_pressed(&"drift")
 

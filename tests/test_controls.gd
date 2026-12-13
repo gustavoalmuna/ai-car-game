@@ -102,13 +102,22 @@ func test_car_advances_toward_its_nose() -> bool:
 
 
 func test_car_turns_right_with_d() -> bool:
-	# Con el frente en +Z, D gira hacia la derecha del conductor: el yaw baja.
+	# D-030: D debe girar hacia la derecha DEL CONDUCTOR. Se comprueba con el
+	# producto vectorial (la derecha del conductor es forward x up), que no
+	# depende de la orientacion inicial ni del signo del yaw. Ademas se espera
+	# a que la fisica se asiente tras el teletransporte: con un solo frame de
+	# espera el transitorio del aterrizaje contaminaba la medida y daba el
+	# signo contrario.
 	var scene := build_main_scene()
 	await Engine.get_main_loop().process_frame
 
 	var car := await _enter_car(scene)
-	await _place_car(car, Vector3(0.0, 0.4, 0.0), 0.0)
-	var yaw0 := car.rotation.y
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+	for i in 20:
+		await Engine.get_main_loop().physics_frame
+
+	var forward0: Vector3 = car.global_transform.basis.z.normalized()
+	var right: Vector3 = forward0.cross(Vector3.UP)
 
 	Input.action_press(&"accelerate")
 	Input.action_press(&"steer_right")
@@ -116,7 +125,8 @@ func test_car_turns_right_with_d() -> bool:
 		await Engine.get_main_loop().physics_frame
 	_release_all()
 
-	assert_lt(car.rotation.y - yaw0, -0.2, "D gira a la derecha del conductor")
+	var turn: Vector3 = car.global_transform.basis.z.normalized() - forward0
+	assert_gt(turn.dot(right), 0.05, "D gira hacia la derecha del conductor")
 	await release_scene(scene)
 	return true
 
