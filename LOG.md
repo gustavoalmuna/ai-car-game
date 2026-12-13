@@ -1,11 +1,11 @@
-# LOG — AICarGame
+﻿# LOG — AICarGame
 
 Registro de decisiones, hallazgos y estado del proyecto. **Este archivo es la
 fuente de verdad del contexto**: cualquier chat o agente que trabaje en este
 repo debe leerlo antes de tocar nada, para no repetir errores ya pagados.
 
-Proyecto: arcade racer top-down en Godot 4.7. Diseño completo en
-`docs/GDD.html`. Stack y convenciones en `AGENTS.md`.
+Proyecto: juego de delivery en auto, cozy con simulacion ligera e incremental.
+Diseno completo en `docs/GDD.md`. Stack y convenciones en `AGENTS.md`.
 
 ---
 
@@ -366,6 +366,103 @@ quiera una version visual. El HTML anterior era pesado de mantener a mano.
 
 ---
 
+### D-015 — Loop de pedidos: panel, vendedor y paquete como variable
+
+**Decision.** El ciclo de pedidos tiene seis pasos concretos:
+
+1. El jugador abre el **panel de pedidos** y ve los disponibles (tienda, cliente,
+   valor).
+2. **Selecciona un paquete**, que queda marcado como el activo.
+3. Va a la tienda y **habla con el vendedor**, que le entrega el paquete
+   seleccionado.
+4. El paquete **se guarda en el auto**: el objeto fisico se destruye y el pedido
+   queda como una **variable** del coche (estado `RECOGIDO`).
+5. Conduce al cliente. El cliente es un **edificio**, y afuera aparece un
+   **punto demarcado** donde dejar el paquete.
+6. Al dejarlo, la variable vuelve a su estado normal, el punto demarcado
+   **desaparece tras unos 10 segundos**, el pedido queda marcado `ENTREGADO` y
+   el monto se suma al panel de dinero.
+
+**Por que importa.** El paquete como variable (y no como objeto fisico) evita
+todo el problema de fisica del paquete en el coche, y hace trivial el estado
+`RECOGIDO`/`ENTREGADO`.
+
+### D-016 — El pago escala por distancia
+
+**Decision.** Los pedidos cercanos al punto de recogida pagan entre **$2 y $4**;
+los lejanos, entre **$30 y $60**. El valor escala con la distancia: cuanto mas
+lejos esta la entrega, mas caro es el pedido.
+
+**Implementacion provisional.** Interpolacion lineal entre los dos rangos. La
+curva exacta (lineal, escalonada por zonas, o con multiplicadores por barrio)
+esta tuneable.
+
+### D-017 — Combustible: el auto necesita bencina
+
+**Decision.** El auto consume **bencina** para funcionar. Sin combustible no
+arranca. En la ciudad hay **2 bencineras** donde repostar, y el combustible se
+paga con el dinero de los pedidos.
+
+**Por que importa.** Es la primera mecanica de simulacion ligera real del juego:
+encadena el dinero (pagar bencina) con el bucle de pedidos (sin bencina no hay
+pedidos), y justifica la skill *Tanque de Reserva*.
+
+**Nueva mecanica.** No existia en el diseño anterior. Se anade al MVP.
+
+### D-018 — Skills: cinco ramas como base
+
+**Decision.** El panel de skills tiene **cinco ramas**:
+
+- **A. Vehiculo** (velocidad y capacidad): Motor Tuneado, Maletero Expandido,
+  Tanque de Reserva, Suspension Todoterreno, Turbo/Nitro.
+- **B. Logistica y Rutas** (eficiencia y dinero): GPS Inteligente, Algoritmo de
+  Rutas Optimas, Tarifa Dinamica, Seguro de Carga, Zonas VIP.
+- **C. Repartidor** (carisma y habilidades activas): Sonrisa Encantadora,
+  Entrega Expres, Cliente Frecuente, Reflejos de Piloto, Marketing Boca a Boca.
+- **D. Automatizacion** (fase idle/flota): Piloto Automatico, Contratar
+  Repartidores, Despachador IA, Taller Mecanico Propio. **Fase avanzada.**
+- **E. Prestigio / Renacimiento** ("Franquicia"): Monopolio Local, Drones de
+  Entrega, Contratos Corporativos, Teletransporte de Paquetes. **End-game.**
+
+**Nota.** La lista es la **base**: hay que afinarla (costes, niveles, efectos
+numericos) durante el desarrollo.
+
+**Alcance.** El MVP solo cubre "al menos una skill funcional". Las ramas D y E
+son fase avanzada y end-game.
+
+### D-019 — Ciudad a mano, con blockouts tipificados
+
+**Decision.** La ciudad se construye **a mano** inicialmente. Mas adelante se
+evalua si hace falta generarla procedural o por barrios.
+
+Para construir se usan **blockouts** que tipifican cada elemento del mundo:
+edificio (cliente, con punto de entrega afuera), casa, tienda (punto de
+recogida con vendedor), arbol, bencinera.
+
+Con esos blockouts se monta la ciudad completa y luego se sustituyen por assets
+finales sin cambiar la logica.
+
+**Escala inicial.** 5 tiendas y 2 bencineras. Los edificios de clientes, por
+definir.
+
+### D-020 — Persistencia del dinero
+
+**Decision.** El dinero se guarda como variable persistente: se necesita para
+comprar skills, bencina y las mejoras que se definan.
+
+Pendiente: formato de guardado (`user://` con JSON) y si se persiste algo mas
+(skills compradas, combustible actual, lealtad de clientes).
+
+**Nota.** El GDD se declara explicitamente **flexible y susceptible a cambios**.
+
+### D-021 — Los perks de ciudad salen del diseño
+
+**Decision.** Los "perks de ciudad" (que estaban marcados como "a evaluar") se
+**eliminan por ahora**. Quedan fuera del diseño y fuera del MVP.
+
+**Por que.** Sin definicion concreta, y el resto de decisiones ya cubre la
+progresion: ramas A-E de skills, combustible y ciudad.
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.
@@ -568,21 +665,34 @@ buscar nodos por el arbol.
 - [x] Input Map del GDD (10 acciones).
 - [x] Test de fisica: nada cae al vacio.
 - [x] `GameManager` como autoload global.
+- [x] GDD reestructurado a delivery cozy (`docs/GDD.md`).
 
-### Pendiente
+### Vigente tras el cambio de diseño
 
-- [ ] Menu principal y vista Tracks (historias #8, #9 del backlog).
-- [ ] Pantalla End con Retry / Next Track / Menú (historia #10).
-- [ ] Cronometro y mejor tiempo (historias #7, #11).
-- [ ] Umbral de aprobacion por pista (historia #12).
-- [ ] Las 10 pistas del MVP (historia #14).
-- [ ] HUD.
-- [ ] Feedback de drift (marcas, humo), audio, countdown de inicio.
+Lo hecho arriba **sigue sirviendo** para el nuevo diseño delivery: el coche, el
+jugador, el GameManager y la camara no cambian. La pista de prueba sera la
+primera calle de la ciudad.
 
-### Backlog vigente
+### Pendiente (segun el nuevo GDD, MVP de 16 requisitos)
 
-Ver `LOG.md` → seccion de backlog. Historias #1-#15 del backlog inicial; #0 es
-el Input Map (ya hecho como parte del bootstrap).
+- [ ] Ciudad con blockouts tipificados (edificio, casa, tienda, arbol,
+      bencinera).
+- [ ] 5 tiendas con vendedor.
+- [ ] 2 bencineras.
+- [ ] Panel de pedidos y seleccion de paquete.
+- [ ] Recogida: hablar con el vendedor, paquete como variable del coche.
+- [ ] Punto de entrega demarcado afuera del edificio del cliente.
+- [ ] Cobro y estado `ENTREGADO`, con desaparicion del punto a los ~10 s.
+- [ ] Economia por distancia ($2-$4 cerca, $30-$60 lejos).
+- [ ] Combustible y bencineras.
+- [ ] Panel de skills (al menos una funcional).
+- [ ] HUD: dinero, pedido activo y combustible.
+- [ ] Persistencia del dinero.
+
+### Backlog
+
+El backlog arcade quedo **obsoleto** con el cambio de diseño. Hay que
+regenerarlo con `/backlog` desde `docs/GDD.md`.
 
 ---
 
@@ -619,16 +729,21 @@ y la 6 (dimensiona todo lo demas).
 
 Vigentes. Ver `docs/GDD.md` → seccion "Informacion requerida".
 
-1. **Loop de pedidos**: ¿se acepta en la tienda o es automatico? ¿Se puede
-   llevar mas de un pedido a la vez?
-2. **Punto de entrega**: ¿el cliente es un edificio concreto o un punto en la
-   calle? ¿Como se marca?
-3. **Formula de pago**: ¿valor base + bono por distancia? ¿Bonus por rapidez?
-4. **Lista de skills**: cuantas, que hacen, cuanto cuestan.
-5. **Construccion de la ciudad**: a mano, procedural, por barrios.
-6. **Escala**: cuantas tiendas y clientes en el MVP.
-7. **Persistencia**: ¿el dinero y las skills se guardan entre sesiones?
-8. **Tension trepidante vs. cozy**: ¿hay limite de tiempo por pedido?
-9. **Perks de ciudad**: que significa un perk de ciudad en la practica.
+1. **Numeros de combustible**: capacidad del deposito, consumo por distancia,
+   precio por litro, reserva de emergencia.
+2. **Costes y niveles de las skills**: la lista A-E es base; falta coste,
+   niveles y efecto numerico de cada una.
+3. **Interaccion con el vendedor**: ¿el jugador baja del coche para hablar, o
+   interactua desde dentro? Afecta a la skill *Entrega Expres*.
+4. **Escala de clientes**: cuantos edificios de clientes en el MVP y como se
+   reparten.
+5. **Generacion de pedidos**: cada cuanto aparecen, cuantos disponibles a la
+   vez. La skill *Marketing Boca a Boca* depende de esto.
+6. **Curva de pago**: la interpolacion lineal entre $2-$4 y $30-$60 es
+   provisional.
+7. **Marca visual del punto de entrega**: como se senala afuera del edificio,
+   y si hay minimapa.
+8. **Que se persiste**: ademas del dinero, ¿skills, combustible, lealtad de
+   clientes?
 
 
