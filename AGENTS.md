@@ -20,6 +20,25 @@ skills, construcción de la ciudad, escala, persistencia, tensión trepidante
 vs. cozy, perks de ciudad). **No las inventes ni las asumas sin preguntar**:
 son las decisiones caras de cambiar.
 
+## Game feel primero (regla permanente)
+
+**Cómo percibe el jugador el juego es lo más importante, porque será quien lo
+juegue.** Está por encima de la corrección técnica: si el código es correcto
+pero se siente mal, está mal. Regla global en
+`~/.cline/rules/game-feel-first.md`; resumen:
+
+- El reporte del usuario sobre sensación ("se siente mal") es verdad de primer
+  orden: se investiga aunque los tests pasen. Los tests verifican lógica, no
+  sensación.
+- Verificar desde la experiencia: capturas de la cámara real del juego,
+  playtest. Nunca dar por bueno algo solo porque las cuentas cuadran.
+- Los números se calibran empíricamente contra cómo se percibe (ver LOG.md,
+  D-029: la escala de `brake` de la documentación era incorrecta).
+- El feel se ajusta jugando: proponer valores, que el usuario pruebe y opine.
+
+Caso vivido: el coche "avanzaba bien" según el código y el jugador lo percibía
+al revés — su reporte destapó dos bugs reales (D-027 y D-030).
+
 ## Contexto del juego
 
 **El bucle** (detalle en `docs/GDD.md` → Game Loop):
@@ -170,9 +189,12 @@ editor. Si editas una escena, edita el generador correspondiente.
 | `accelerate` | Flecha arriba / W | coche |
 | `brake` | Flecha abajo / S | coche (frena o marcha atras) |
 | `steer_left` / `steer_right` | Flechas izq/der / A-D | coche |
-| `drift` | Espacio / Shift | coche (freno electronico) |
+| `handbrake` | Espacio | coche: freno de mano, frena a cualquier velocidad |
+| `drift` | Shift | coche: derrapa conservando velocidad (D-028) |
 | `interact` | E / F | entrar o salir del vehiculo |
 | `walk_*` | WASD / flechas | jugador a pie |
+| `run` | Shift | jugador a pie (correr) |
+| `jump` | Espacio | jugador a pie (saltar) |
 
 El FPC original (`quality-godot-first-person/`) **no se usa** en MainGame y no
 se modifica. El controlador del juego es propio (`scripts/player/`).
@@ -180,8 +202,10 @@ se modifica. El controlador del juego es propio (`scripts/player/`).
 ## Modelo del coche
 
 `models/mini.glb` viene en escala 0.004 (el coche mide 39 unidades). La escena
-lo escala a **0.1** para que mida 3.9 m, y lo rota 180 grados porque el modelo
-apunta a +Z y en Godot el frente es -Z.
+lo escala a **0.1** para que mida 3.9 m. **No se rota**: verificado
+empíricamente (D-027) que un `engine_force` positivo empuja el coche hacia su
+**+Z local**, y el morro del modelo apunta a +Z. Las ruedas de dirección van
+en +Z y las de tracción en −Z; D da steering positivo (D-030).
 
 Sus cuatro ruedas (`teer_left_front`, etc.) se **ocultan** y se sustituyen por
 `VehicleWheel3D`, que giran y frenan de verdad. Las traseras llevan el grupo
