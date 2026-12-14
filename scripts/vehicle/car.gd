@@ -7,6 +7,7 @@
 ##   - A / D o flechas: giran el vehiculo.
 ##   - Espacio: freno de mano (frenada de golpe, a cualquier velocidad).
 ##   - Shift: drift (dobla mas rapido, derrapa conservando velocidad).
+##   - R: endereza el coche si esta volcado (solo conduciendo).
 ##
 ## El coche SOLO responde a los controles cuando alguien lo conduce
 ## (GameManager.is_driving() y el vehiculo es el suyo). Si no, queda aparcado.
@@ -143,6 +144,10 @@ func _physics_process(delta: float) -> void:
 		steering_input = Input.get_action_strength(&"steer_right") - Input.get_action_strength(&"steer_left")
 		handbrake = Input.is_action_pressed(&"handbrake")
 		drift = Input.is_action_pressed(&"drift")
+		if Input.is_action_just_pressed(&"reset_car"):
+			# D-034: el coche esta volcado o trabado y el conductor pide
+			# enderezarlo.
+			_reset_upright()
 
 	var forward_speed := linear_velocity.dot(global_transform.basis.z)
 	_drifting = drift and absf(forward_speed) >= drift_min_speed
@@ -237,6 +242,28 @@ func _wheels() -> Array[VehicleWheel3D]:
 		if child is VehicleWheel3D:
 			found.append(child as VehicleWheel3D)
 	return found
+
+
+## Endereza el coche y estabiliza el movimiento (D-034, tecla R).
+##
+## Conserva el RUMBO: la direccion horizontal hacia la que apunta el morro no
+## cambia. Lo que se anula es el vuelco (el coche queda vertical) y toda la
+## velocidad: el coche cae sobre sus ruedas y la suspension lo asienta.
+## Solo se llama conduciendo: sin conductor, R no mueve el coche.
+func _reset_upright() -> void:
+	var forward := global_transform.basis.z
+	forward.y = 0.0
+	if forward.length() < 0.05:
+		# Vuelco exacto sin rumbo horizontal utilizable (techo o patas hacia
+		# el cielo): rumbo de reserva hacia +Z.
+		forward = Vector3(0.0, 0.0, 1.0)
+	forward = forward.normalized()
+	var x_axis := Vector3.UP.cross(forward).normalized()
+	var y_axis := forward.cross(x_axis)
+	global_transform.basis = Basis(x_axis, y_axis, forward)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	steering = 0.0
 
 
 ## True si el jugador esta subido a ESTE vehiculo. Si no, el coche no lee los

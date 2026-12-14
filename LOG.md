@@ -754,6 +754,28 @@ bajar mas el agarre delantero (medido: 4.5 ≈ 6.0, sin efecto); (b) la salida
 lineal del slip (~0.4 s) en vez del realineado instantaneo; (c) historia de
 VFX de humo/marcas de derrape para el backlog.
 
+### D-034 — La tecla R endereza el coche volcado
+
+**Pedido.** El usuario aprobo la propuesta pendiente: "y lo de la tecla R si,
+hazlo".
+
+**Implementacion.**
+- Accion nueva `reset_car` (tecla R) en el Input Map, generada por
+  `tools/setup_input_map.gd`.
+- En `car.gd`, `_reset_upright()`: construye una base vertical cuyo eje Z
+  (el frente del coche, D-027) apunta a la PROYECCION HORIZONTAL del morro
+  actual: el vuelco desaparece y el rumbo se conserva. Velocidad lineal,
+  angular y steering a cero: el coche cae sobre sus ruedas y la suspension
+  lo asienta.
+- Solo actua CONDUCIENDO (`_is_driven()`): sin conductor, R no mueve el
+  coche.
+- Caso borde: coche exactamente vertical (techo o patas al cielo) sin
+  proyeccion horizontal utilizable -> rumbo de reserva hacia +Z.
+
+**Tests.** `test_r_key_uprights_a_flipped_car` (volcado a proposito: R lo
+endereza, conserva el rumbo, lo deja apoyado y estable) y
+`test_r_key_does_nothing_when_nobody_is_driving`. Suite 33/33.
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

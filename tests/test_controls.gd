@@ -5,7 +5,7 @@ extends "res://tests/base_case.gd"
 
 const INPUT_ACTIONS: Array[StringName] = [
 	&"accelerate", &"brake", &"steer_left", &"steer_right", &"drift",
-	&"handbrake",
+	&"handbrake", &"reset_car",
 	&"walk_forward", &"walk_backward", &"walk_left", &"walk_right",
 	&"run", &"jump",
 ]
@@ -316,6 +316,64 @@ func test_drift_without_steering_does_not_spin() -> bool:
 	_release_all()
 
 	assert_lt(absf(car.rotation.y - yaw0), 0.25, "drift sin steering no gira el coche")
+	await release_scene(scene)
+	return true
+
+
+func test_r_key_uprights_a_flipped_car() -> bool:
+	# D-034: con el coche volcado, R lo endereza conservando el rumbo del
+	# morro y estabiliza el movimiento.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	# Se voltea el coche (techo abajo) a cierta altura y se deja caer.
+	car.global_position = Vector3(0.0, 1.2, 0.0)
+	car.global_rotation = Vector3(PI, -PI / 2.0, 0.0)
+	for i in 30:
+		await Engine.get_main_loop().physics_frame
+
+	var uprightness: float = car.global_transform.basis.y.dot(Vector3.UP)
+	assert_lt(uprightness, 0.5, "el coche esta volcado antes de R")
+	var heading_before: Vector3 = car.global_transform.basis.z.normalized()
+	heading_before.y = 0.0
+	heading_before = heading_before.normalized()
+
+	Input.action_press(&"reset_car")
+	await Engine.get_main_loop().physics_frame
+	await Engine.get_main_loop().physics_frame
+	Input.action_release(&"reset_car")
+	for i in 40:
+		await Engine.get_main_loop().physics_frame
+
+	assert_gt(car.global_transform.basis.y.dot(Vector3.UP), 0.9, "R endereza el coche")
+	var heading_after: Vector3 = car.global_transform.basis.z.normalized()
+	assert_gt(heading_after.dot(heading_before), 0.9, "R conserva el rumbo del morro")
+	assert_lt(car.global_position.y, 1.0, "el coche quedo apoyado en el suelo")
+	assert_lt(car.linear_velocity.length(), 2.0, "el coche quedo estable tras el enderezado")
+	await release_scene(scene)
+	return true
+
+
+func test_r_key_does_nothing_when_nobody_is_driving() -> bool:
+	# Sin conductor, R no mueve el coche: no lee controles de conduccion si
+	# nadie va dentro.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car: Node3D = scene.get_node(^"Car")
+	car.global_position = Vector3(0.0, 1.2, 0.0)
+	car.global_rotation = Vector3(PI, 0.0, 0.0)
+	for i in 30:
+		await Engine.get_main_loop().physics_frame
+
+	Input.action_press(&"reset_car")
+	for i in 5:
+		await Engine.get_main_loop().physics_frame
+	Input.action_release(&"reset_car")
+
+	assert_lt(car.global_transform.basis.y.dot(Vector3.UP), 0.5,
+			"sin conductor, R no endereza el coche")
 	await release_scene(scene)
 	return true
 

@@ -37,6 +37,8 @@ const ACTIONS := {
 	"run": [KEY_SHIFT],
 	# Saltar (a pie). Comparte tecla con el freno de mano del coche.
 	"jump": [KEY_SPACE],
+	# Enderezar el coche si queda volcado (D-034). Solo actua conduciendo.
+	"reset_car": [KEY_R],
 }
 
 
