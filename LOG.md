@@ -674,6 +674,44 @@ usuario percibia unos ~4 s de frenada.
 **Feel.** El knob para ajustar la sensacion es `handbrake_force` en el
 inspector: 70 ≈ frenada firme (0.55 s), 100 ≈ de golpe (0.42 s).
 
+### D-032 — El drift dobla mas rapido y derrapa estable (referencia: AE86)
+
+**Pedido.** "Al apretar shift no me deja doblar bien; la idea es que al
+apretarlo doble mas rapido y derrape" (referencia del usuario: un AE86
+derrapando en un video, morro hacia la curva, angulo visible, velocidad
+conservada).
+
+**Causas del "no dobla".**
+1. El agarre trasero del drift era casi nulo (1.2 de 10.5): el coche patina
+   de costado sin rotar hacia la curva.
+2. Nada empujaba la rotacion: con las traseras sin agarre, las ruedas solas
+   no generan el par de guiñada.
+
+**Arreglo (drift arcade, tres piezas).**
+- `drift_steer_boost` (1.4): el angulo de direccion se amplifica durante el
+  drift.
+- Ayuda de guiñada: la velocidad angular tiende a `-steering_input *
+  drift_yaw_speed` (2.2 rad/s) con `drift_yaw_accel` (8 rad/s^2). Es lo que
+  mete el morro a la curva de inmediato; el contra-volante reduce o invierte
+  el objetivo, asi el jugador controla el angulo con el steering.
+- Tope fisico `drift_yaw_lat_accel` (25 m/s^2): v * w acotado. Sin el tope, a
+  ~17.6 m/s el morro rotaba mas rapido de lo que la trayectoria podia curvar:
+  slip de 81 grados y el coche casi parado (trompo medido). Con el tope, a
+  esa velocidad el drift mantiene el 97% de la velocidad y gira 77 grados/s.
+- Agarre durante el drift: traseras 2.5, delanteras 6.0 (de 10.5). Medido:
+  bajar el delantero a 4.5 no cambia el angulo de derrape (los neumaticos de
+  Jolt siguen el morro con mucha fuerza), asi que 6.0 se queda.
+
+**Medido.** A ~11 m/s: 1.66 rad de giro en 1 s (100 grados/s, el doble del
+drift anterior), slip maximo ~15 grados, el coche acelera dentro del drift,
+11 m recorridos en arco. Sin steering, Shift solo no gira el coche
+(dyaw 0.007). Estable a alta velocidad.
+
+**Feel pendiente del jugador.** El angulo de derrape visible queda en ~15
+grados (moderado). Si al probarlo se quiere mas angulo tipo video, los knobs
+son `drift_yaw_speed` (rotacion), `drift_front_grip` / `drift_rear_grip`
+(deslizamiento) y `drift_yaw_lat_accel` (estabilidad a alta velocidad).
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

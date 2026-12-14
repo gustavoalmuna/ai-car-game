@@ -6,7 +6,7 @@
 ##   - S / flecha abajo: frena en movimiento, marcha atras en parado.
 ##   - A / D o flechas: giran el vehiculo.
 ##   - Espacio: freno de mano (frenada de golpe, a cualquier velocidad).
-##   - Shift: drift (derrapa conservando velocidad, estilo arcade).
+##   - Shift: drift (dobla mas rapido, derrapa conservando velocidad).
 ##
 ## El coche SOLO responde a los controles cuando alguien lo conduce
 ## (GameManager.is_driving() y el vehiculo es el suyo). Si no, queda aparcado.
@@ -57,6 +57,21 @@
 @export_group("Drift")
 ## Velocidad minima para considerar que el coche derrapa (m/s).
 @export var drift_min_speed := 5.0
+## Multiplicador del angulo de direccion durante el drift: al apretar Shift
+## el coche DOBLA MAS RAPIDO (D-032).
+@export var drift_steer_boost := 1.4
+## Velocidad de guiñada objetivo durante el drift (rad/s), segun el steering:
+## el morro entra rapido a la curva aunque las traseras patinen. Es la ayuda
+## arcade que hace que el drift "entre" de inmediato (D-032).
+@export var drift_yaw_speed := 2.2
+## Tope de aceleracion lateral que la guiñada del drift puede exigir (m/s^2):
+## v * w <= este valor. Sin el tope, a alta velocidad el morro rota mas rapido
+## de lo que la trayectoria puede curvar y el coche entra en trompo (medido:
+## slip de 81 grados y el coche casi parado). Tambien hace que a mas
+## velocidad el derrape sea mas amplio pero menos brusco, como en los arcades.
+@export var drift_yaw_lat_accel := 25.0
+## Rapidez con la que la guiñada alcanza su objetivo (rad/s^2).
+@export var drift_yaw_accel := 8.0
 ## Freno suave sobre las ruedas traseras durante el drift (tope de impulso).
 ## Solo actua si se suelta el acelerador a mitad de derrape: con el acelerador
 ## pisado el motor manda y el drift vive de la perdida de agarre.
@@ -66,8 +81,16 @@
 ## (D-029): ~0.24 * valor = deceleracion en m/s^2 con las 4 ruedas frenando.
 ## 100 ≈ 22 m/s^2: para en ~0.4 s desde 33 km/h y en ~1.1 s a fondo.
 @export var handbrake_force := 100.0
-## Agarre de las ruedas traseras mientras se derrapa (menor = derrapa mas).
-@export var drift_rear_grip := 1.2
+## Agarre de las ruedas traseras durante el drift (menor = derrapa mas).
+## Moderado a proposito: si queda casi nulo el coche patina de costado sin
+## avanzar la curva y se siente que "no dobla" (fallo reportado en D-032).
+@export var drift_rear_grip := 2.5
+## Agarre de las ruedas DELANTERAS durante el drift. Un poco menor que el
+## normal para que la trayectoria "tarde" en seguir al morro: asi el angulo de
+## derrape se VE (morro vs. trayectoria), como el 86 del video de referencia.
+## La rotacion la da la ayuda de guiñada, no este agarre, por eso el coche
+## sigue doblando rapido (D-032).
+@export var drift_front_grip := 6.0
 ## Agarre normal de las ruedas.
 @export var normal_rear_grip := 10.5
 
@@ -101,7 +124,7 @@ func _exit_tree() -> void:
 		manager.call(&"unregister_vehicle", self)
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	var driven := _is_driven()
 
 	var throttle := 0.0
@@ -139,10 +162,12 @@ func _physics_process(_delta: float) -> void:
 		engine_force = -reverse_force * braking
 
 	# Direccion, en radianes. Se reduce con la velocidad: a alta velocidad un
-	# giro brusco desestabiliza el coche.
+	# giro brusco desestabiliza el coche. Durante el drift el angulo se
+	# amplifica: apretar Shift hace que el coche doble mas rapido (D-032).
 	var falloff := clampf(absf(forward_speed) / steer_speed_falloff, 0.0, 1.0)
+	var steer_multiplier := drift_steer_boost if _drifting else 1.0
 	steering = clampf(steering_input, -1.0, 1.0) * lerpf(
-		max_steer_angle, steer_angle_at_max_speed, falloff)
+		max_steer_angle, steer_angle_at_max_speed, falloff) * steer_multiplier
 
 	# Frenos por rueda. D-031: el freno de mano (Espacio) es una frenada de
 	# emergencia, DE GOLPE, en las cuatro ruedas y sin derrapar (el derrape es
@@ -169,12 +194,35 @@ func _physics_process(_delta: float) -> void:
 			# agarre, no el freno.
 			wheel_brake = drift_brake_force
 		wheel.brake = wheel_brake
-		# Solo el drift quita agarre a las traseras: el freno de mano frena
-		# recto y de golpe, sin derrapar.
-		var rear_slipping: bool = wheel.is_in_group(&"rear") \
-				and _drifting \
-				and absf(forward_speed) >= drift_min_speed
-		wheel.wheel_friction_slip = drift_rear_grip if rear_slipping else normal_rear_grip
+		# Solo el drift cambia el agarre: el freno de mano frena recto y de
+		# golpe, sin derrapar. En el drift las dos ruedas de cada eje pierden
+		# algo de agarre (traseras mas), para que la trayectoria tarde en
+		# seguir al morro y el angulo de derrape se vea (D-032).
+		var slipping: bool = _drifting and absf(forward_speed) >= drift_min_speed
+		var wheel_grip := normal_rear_grip
+		if slipping:
+			wheel_grip = drift_rear_grip if wheel.is_in_group(&"rear") else drift_front_grip
+		wheel.wheel_friction_slip = wheel_grip
+
+	# D-032: ayuda de guiñada durante el drift. Con el agarre trasero bajo,
+	# las ruedas solas no rotan el coche hacia la curva: patina de costado y
+	# se siente que "no dobla". La velocidad angular tiende a la que pide el
+	# steering, y el morro entra rapido a la curva como en un arcade. El
+	# contra-volante (steering en contra) reduce o invierte el objetivo, asi
+	# que el jugador controla el angulo del derrape con el steering.
+	# D da steering positivo y gira a la derecha (el yaw baja, D-030): por eso
+	# el objetivo lleva el signo invertido.
+	if _drifting and forward_speed > 1.0 and absf(steering_input) > 0.01:
+		# El objetivo se limita por la aceleracion lateral que los neumaticos
+		# pueden seguir: v * w <= drift_yaw_lat_accel. Sin ese tope, a alta
+		# velocidad el morro rota mas rapido de lo que la trayectoria puede
+		# curvar y el coche entra en trompo (medido: slip de 81 grados y el
+		# coche casi parado).
+		var speed := maxf(absf(forward_speed), 1.0)
+		var target_yaw_rate := -steering_input * minf(
+			drift_yaw_speed, drift_yaw_lat_accel / speed)
+		angular_velocity.y = move_toward(
+			angular_velocity.y, target_yaw_rate, drift_yaw_accel * delta)
 
 	# La posicion global del vehiculo se publica en GameManager.
 	var manager := get_node_or_null(^"/root/GameManager")

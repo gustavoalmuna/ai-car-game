@@ -232,28 +232,90 @@ func test_handbrake_stops_car_at_any_speed() -> bool:
 
 
 func test_drift_slides_while_keeping_speed() -> bool:
-	# D-028: el drift (Shift) derrapa conservando velocidad, estilo arcade.
+	# D-032: el drift (Shift) hace que el coche DOBLE MAS RAPIDO y derrape
+	# conservando velocidad: giro rapido (mas de 1.2 rad en 1 s), angulo de
+	# derrape visible entre el morro y la trayectoria, y velocidad que no se
+	# cae. A alta velocidad la guiñada se limita sola (v*w acotado por
+	# drift_yaw_lat_accel): derrape estable, sin trompo.
 	var scene := build_main_scene()
 	await Engine.get_main_loop().process_frame
 
 	var car := await _enter_car(scene)
-	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
 
+	# Fase 1: velocidad de ciudad (~11 m/s).
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+	for i in 20:
+		await Engine.get_main_loop().physics_frame
 	Input.action_press(&"accelerate")
-	for i in 75:
+	for i in 90:
 		await Engine.get_main_loop().physics_frame
 	var speed0: float = car.call("get_forward_speed")
 	var yaw0: float = car.rotation.y
 	Input.action_press(&"accelerate")
 	Input.action_press(&"steer_left")
 	Input.action_press(&"drift")
-	for i in 45:
+	var slip_max := 0.0
+	for i in 60:
+		await Engine.get_main_loop().physics_frame
+		var vel: Vector3 = car.linear_velocity
+		if vel.length() > 1.0:
+			slip_max = maxf(slip_max, rad_to_deg(acos(
+					clampf(car.call("get_forward_speed") / vel.length(), -1.0, 1.0))))
+	_release_all()
+	var dyaw: float = car.rotation.y - yaw0
+	var speed1: float = car.call("get_forward_speed")
+
+	assert_gt(absf(dyaw), 1.2, "el drift gira el coche rapido (mas de 1.2 rad en 1 s)")
+	assert_gt(slip_max, 8.0, "hay angulo de derrape visible entre morro y trayectoria")
+	assert_gt(speed1, speed0 * 0.8, "el drift conserva la velocidad")
+
+	# Fase 2: alta velocidad (~17.5 m/s): la guiñada limitada no debe trompear.
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+	for i in 20:
+		await Engine.get_main_loop().physics_frame
+	Input.action_press(&"accelerate")
+	for i in 150:
+		await Engine.get_main_loop().physics_frame
+	var fast0: float = car.call("get_forward_speed")
+	Input.action_press(&"accelerate")
+	Input.action_press(&"steer_left")
+	Input.action_press(&"drift")
+	var fast_slip := 0.0
+	for i in 60:
+		await Engine.get_main_loop().physics_frame
+		var vel: Vector3 = car.linear_velocity
+		if vel.length() > 1.0:
+			fast_slip = maxf(fast_slip, rad_to_deg(acos(
+					clampf(car.call("get_forward_speed") / vel.length(), -1.0, 1.0))))
+	_release_all()
+	var fast1: float = car.call("get_forward_speed")
+
+	assert_lt(fast_slip, 45.0, "a alta velocidad el derrape no se convierte en trompo")
+	assert_gt(fast1, fast0 * 0.85, "a alta velocidad el drift conserva la velocidad")
+	await release_scene(scene)
+	return true
+
+
+func test_drift_without_steering_does_not_spin() -> bool:
+	# Shift sin girar: el coche derrapa recto, no entra en trompo solo.
+	var scene := build_main_scene()
+	await Engine.get_main_loop().process_frame
+
+	var car := await _enter_car(scene)
+	await _place_car(car, Vector3(26.0, 0.4, 0.0), -PI / 2.0)
+	for i in 20:
+		await Engine.get_main_loop().physics_frame
+
+	Input.action_press(&"accelerate")
+	for i in 90:
+		await Engine.get_main_loop().physics_frame
+	var yaw0: float = car.rotation.y
+	Input.action_press(&"drift")
+	for i in 30:
 		await Engine.get_main_loop().physics_frame
 	_release_all()
 
-	assert_true(car.call("is_drifting"), "con Shift pisado el coche derrapa")
-	assert_gt(absf(car.rotation.y - yaw0), 0.5, "el drift gira el coche de forma marcada")
-	assert_gt(car.call("get_forward_speed"), speed0 * 0.7, "el drift conserva la velocidad")
+	assert_lt(absf(car.rotation.y - yaw0), 0.25, "drift sin steering no gira el coche")
 	await release_scene(scene)
 	return true
 
