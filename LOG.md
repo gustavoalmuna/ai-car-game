@@ -712,6 +712,48 @@ grados (moderado). Si al probarlo se quiere mas angulo tipo video, los knobs
 son `drift_yaw_speed` (rotacion), `drift_front_grip` / `drift_rear_grip`
 (deslizamiento) y `drift_yaw_lat_accel` (estabilidad a alta velocidad).
 
+### D-033 — Referencia de drift del usuario analizada frame a frame
+
+**Fuente.** `D:\videos\drift_86car.mp4` (32 s, 1080p), clip fan-made estilo
+Initial D (AE86 blanco, bajada nocturna). Analizado extrayendo 64 frames
+(cada 0.5 s) con ffmpeg y midiendo angulos por PCA sobre los pixeles (eje del
+coche vs. linea central de la calzada).
+
+**Hallazgo clave.** El clip es CINEMATICO, no hay derrape clasico completo
+(slip > 15 grados + humo). Lo que parece humo de neumaticos en la toma cenital
+(t 11-12.6 s) es el charco de luz de los faros sobre asfalto mojado. La mejor
+toma "de drift" (t 24.3-25.6 s) muestra el AE86 cruzando la calzada en
+diagonal: ~40-60 grados de guiñada real, sin humo ni marcas. A 9.5-10.6 s hay
+un primer plano de la mano tirando del freno de mano: la entrada.
+
+**Traduccion a game feel top-down (lo que se lee como drift).**
+- En vista cenital el slip real (morro vs. velocidad) es casi imperceptible;
+  lo que el jugador lee es la GEOMETRIA de la trayectoria: el coche cruza el
+  eje de la calzada y la linea de carrera describe un arco cerrado.
+- La senal primaria es el SPRITE girado respecto a su vector velocidad; el
+  humo y las marcas son CONFIRMACION, no la senal. Humo sin rotacion se lee
+  como "niebla". Orden correcto: primero rotacion del sprite, luego humo
+  (> 18 grados de slip), luego marcas.
+- Secuencia de feel: entrada 0.25 s -> mantenimiento 1-2 s -> salida 0.4 s con
+  el slip decayendo de forma lineal (una salida brusca se siente como glitch).
+
+**Objetivos numericos propuestos por la referencia:**
+
+| Parametro | Objetivo | Nuestro drift (D-032) |
+|---|---|---|
+| Slip del derrape "de firma" | 35-40 grados (15-20 en deriva de paso) | ~15 grados max |
+| Rotacion de entrada | 120-180 grados/s | ~100-126 grados/s |
+| Duracion del derrape | 1.5-3 s (lo controla el jugador) | libre |
+| Contravolante | visible desde el primer frame | si (el objetivo de guiñada sigue al steering) |
+| Humo/marcas | aparecen con slip > 18 grados | NO existen aun (pendiente VFX) |
+
+**Pendiente de feel del jugador.** Probar el drift actual y decidir: (a) si
+se quiere el slip "de firma" 35-40 grados, la via medida es un realce visual
+del angulo (girar la malla unos grados extra durante el drift, cosmetico) o
+bajar mas el agarre delantero (medido: 4.5 ≈ 6.0, sin efecto); (b) la salida
+lineal del slip (~0.4 s) en vez del realineado instantaneo; (c) historia de
+VFX de humo/marcas de derrape para el backlog.
+
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.
