@@ -17,6 +17,7 @@ extends Node
 signal player_changed(player: Node3D)
 signal vehicle_entered(vehicle: Node3D)
 signal vehicle_exited(vehicle: Node3D)
+signal money_changed(new_amount: int)
 
 ## Distancia al vehiculo a la que el jugador puede subirse (m).
 @export var enter_vehicle_radius := 6.0
@@ -56,6 +57,10 @@ var player_position: Vector3 = Vector3.ZERO
 var vehicle_position: Vector3 = Vector3.ZERO
 
 var _exit_position: Vector3 = Vector3.ZERO
+## Dinero ganado por el jugador (historia #1, ver D-038).
+## Lo suma el sistema de entregas y lo muestra el HUD. Nunca baja de 0:
+## add_money() aplica el clamp. La persistencia llega en la historia #7.
+var money: int = 0
 
 
 func _ready() -> void:
@@ -216,6 +221,14 @@ func update_player_position(new_position: Vector3) -> void:
 func update_vehicle_position(new_position: Vector3) -> void:
 	vehicle_position = new_position
 
+
+## --------------------------------------------------------------- Dinero
+
+## Suma (o resta) dinero y avisa a quien escuche (el HUD).
+## El saldo nunca baja de 0: gastar de mas simplemente deja el saldo en 0.
+func add_money(amount: int) -> void:
+	money = maxi(0, money + amount)
+	money_changed.emit(money)
 
 ## --------------------------------------------------------------- Utilidades
 

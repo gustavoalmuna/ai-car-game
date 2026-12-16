@@ -42,7 +42,8 @@ func _build_main(b: Node) -> void:
 	var car: Node = b.instance_scene("res://scenes/vehicles/car.tscn")
 	if car != null:
 		car.name = "Car"
-		car.position = Vector3(0.0, 0.4, 24.0)
+		car.position = Vector3(0.0, 0.4, 19.356)
+		car.rotation_degrees = Vector3(0.0, -90.0, 0.0)
 		main.add_child(car)
 
 	# --- Jugador, junto al coche (para probarlo a pie antes de subir).
@@ -64,5 +65,18 @@ func _build_main(b: Node) -> void:
 	camera.current = true
 	main.add_child(camera)
 
+	# --- HUD: dinero (historia #1). CanvasLayer encima de la vista 3D.
+	var hud := CanvasLayer.new()
+	hud.name = "HUD"
+	hud.set_script(load("res://scripts/ui/hud.gd"))
+	var money_label := Label.new()
+	money_label.name = "MoneyLabel"
+	money_label.text = "$0"
+	money_label.position = Vector2(16.0, 12.0)
+	money_label.add_theme_font_size_override("font_size", 28)
+	money_label.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.85))
+	money_label.add_theme_constant_override("outline_size", 6)
+	hud.add_child(money_label)
+	main.add_child(hud)
 	b.set_owner_recursive(main, main)
 	b.save_scene(main, "res://scenes/MainGame.tscn")

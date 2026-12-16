@@ -1,4 +1,4 @@
-﻿# LOG — AICarGame
+# LOG — AICarGame
 
 Registro de decisiones, hallazgos y estado del proyecto. **Este archivo es la
 fuente de verdad del contexto**: cualquier chat o agente que trabaje en este
@@ -776,6 +776,43 @@ hazlo".
 endereza, conserva el rumbo, lo deja apoyado y estable) y
 `test_r_key_does_nothing_when_nobody_is_driving`. Suite 33/33.
 
+### D-035 — Combustible: reserva lenta, ~6 pedidos por deposito, $2,50/L
+
+**Decision.** Resuelta con el usuario (2026-12-15); pregunta 1 de "Informacion requerida" del GDD:
+
+- **Precio:** $2,50 por litro. Un deposito lleno (~12 L) cuesta ~$30.
+- **Autonomia:** el deposito rinde ~6 entregas cortas/medias entre repostajes. El consumo en L/m se fija al construir la ciudad y se calibra en playtest (D-029: los numeros de la documentacion no se fian).
+- **Sin bencina (modo reserva):** a 0 L el coche no se detiene: la velocidad maxima baja (p. ej. 40%) y el HUD avisa. Cero fracaso, coherente con el tono cozy; la skill *Tanque de Reserva* mejora este modo mas adelante.
+- **Repostaje por litros:** se paga solo lo que se echa (puedes poner $5 si vas corto). Asi el precio de $2,50/L no bloquea al jugador que empieza ganando $2-$4 por pedido cercano.
+
+**Riesgo anotado.** Con pedidos cercanos de $2-$4, un deposito lleno ($30) equivale a 8-15 pedidos: el jugador nuevo repostara de a poco (repostaje por litros); propuesta: el deposito inicial arranca al 75% para no bloquear la primera sesion.
+### D-036 — Interacción con el vendedor: a pie
+
+**Decision.** Resuelta con el usuario (2026-12-15); pregunta 3 de "Informacion requerida" del GDD:
+
+- **A pie:** el jugador baja del coche, camina hasta el vendedor y pulsa E. El vendedor entrega el paquete del pedido activo y este queda guardado en el auto como variable (estado RECOGIDO); no hay objeto fisico que acarrear.
+- **Por que:** el personaje a pie ya existe y funciona; recoger desde el coche lo dejaria casi sin uso. Ademas justifica la skill *Entrega Expres* (bajar del vehiculo, interactuar y volver mas rapido).
+- **Costo asumido:** friccion por recogida (parar, bajar, caminar, volver, subir). Mitigacion: el punto del vendedor queda junto a donde se aparca frente a la tienda y la entrega al pulsar E es instantanea. Si el playtest se siente lento, el trigger se muda al coche sin tocar el estado RECOGIDO.
+- **Pendiente asociado:** la entrega en el cliente (pregunta 7 del GDD: marca visual del punto) decidira si tambien es a pie o desde el coche.
+### D-037 — Curva de pago: lineal continua, linea recta, banda +-20%
+
+**Decision.** Resuelta con el usuario (2026-12-15); pregunta 6 de "Informacion requerida" del GDD. Sustituye la interpolacion provisional de D-016:
+
+- **Forma:** lineal continua. El pago base interpola entre el extremo cercano y el lejano segun la distancia, con clamp en ambos extremos (bajo el umbral cercano paga el minimo; sobre el lejano, el maximo).
+- **Distancia:** euclidiana tienda-cliente (linea recta). El GDD decia "en ruta"; la recta se adopta para el MVP (sin pathfinding) y los umbrales en metros se fijan al construir la ciudad, calibrados en playtest (D-029).
+- **Variacion:** banda de +-20% por pedido sobre el pago base. El panel muestra el monto final exacto al seleccionar el paquete; la banda es variedad entre ofertas, nunca sorpresa injusta.
+- **Anclas (del GDD, tuneables):** cercano = $2-$4, lejano = $30-$60. Umbrales de distancia y pagos por extremo quedan como knobs del inspector hasta tener ciudad jugable.
+### D-038 — Historia #1: el dinero vive en GameManager y se ve en el HUD
+
+**Decision.** Implementada con /pair (2026-12-16), alcance aprobado en /story:
+
+- `GameManager.money: int = 0` + `add_money(amount)` con clamp `maxi(0, ...)` + senal `money_changed(new_amount)`. Nada resta todavia: el clamp deja la puerta lista para combustible/skills sin romper el HUD.
+- HUD minimo: `scripts/ui/hud.gd` (CanvasLayer) escucha la senal y pinta "$N" en `MoneyLabel` (28 px, contorno oscuro). El nodo se crea en `tools/build_main_game.gd` y MainGame se regenero.
+- Tests: `tests/test_money.gd` (4 tests: arranque en 0 y acumulacion, emision de la senal con el nuevo total, clamp en 0, HUD refleja el monto). Cada test reinicia el saldo porque el autoload se comparte (T-015). Suite completa: 37/37.
+
+**Trampa pagada al regenerar.** La MainGame.tscn commiteada tenia ediciones de editor no reflejadas en el generador: el coche rotado -90 grados en z=19.356 y overrides de instancia (`max_reverse_speed=15`, `brake_force=500`, `handbrake_force=500`). Regenerar tal cual movia el coche ~0.8 m al asentarse y rompia `test_car_ignores_the_controls_when_nobody_is_driving`. Fix segun la regla del proyecto: la colocacion se restauro **en el generador** (posicion + yaw -90) y con los defaults de `car.gd` (33/100/12.5, calibracion D-031/D-032) toda la suite pasa. Los overrides 500/500/15 **no** se restauraron: contradicen la calibracion medida y los tests de freno/drift pasan con los defaults; si eran tuning deliberado reciente, hay que moverlos al generador a proposito.
+
+**Fuera de alcance (historias siguientes).** Persistencia entre sesiones (#7), calculo del pago por distancia (#5) y gasto en combustible/skills (#6/#8). El HUD solo muestra dinero; pedido activo y combustible llegan con sus historias.
 ## Trampas tecnicas (Godot 4.7)
 
 Errores reales Ya encontrados y pagados. No repetirlos.

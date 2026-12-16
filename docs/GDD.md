@@ -423,3 +423,13 @@ inventan: se preguntan.** Ordenadas por impacto.
    afuera del edificio (marcador en el suelo, luz, flecha) y si hay minimapa.
 8. **Qué se persiste.** Además del dinero: ¿skills compradas, combustible actual,
    nivel de lealtad de clientes?
+
+---
+
+## Decisiones tomadas
+
+> Registro breve de las decisiones de "Informacion requerida" ya resueltas con el usuario. El listado numerado de arriba se conserva como historial de cada pregunta.
+
+- **Combustible (2026-12-15):** $2,50/L (deposito lleno ~$30, ~12 L); autonomia de ~6 pedidos entre repostajes; a 0 L el coche no se para: modo reserva con velocidad maxima reducida y aviso en el HUD; repostaje pagado por litro repostado. Detalle y riesgo economico en LOG.md (D-035).
+- **Interaccion con el vendedor (2026-12-15):** a pie. El jugador baja del coche, camina al vendedor y pulsa E; el paquete queda en el auto como variable (RECOGIDO), sin objeto fisico. Ver LOG.md (D-036).
+- **Curva de pago (2026-12-15):** lineal continua sobre distancia en linea recta tienda-cliente, con banda de +-20% por pedido (el panel muestra el monto final exacto). Anclas tuneables: $2-$4 cerca, $30-$60 lejos; los umbrales en metros se fijan al construir la ciudad. Ver LOG.md (D-037).
